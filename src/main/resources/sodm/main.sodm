@@ -1,0 +1,16 @@
+function to_str(array: int[]): char[] {
+    var size = arraysize(array)
+    if size == 0 return "[]"
+    if size == 1 return "[" + array[0] + "]"
+
+    var res = "["
+    for i = 0 while i < size, i += 1 {
+        res += array[i]
+        if i != size - 1 {
+            res += ", "
+        }
+    }
+    return res + "]"
+}
+
+println(to_str(array))

@@ -1,0 +1,3 @@
+set_executable(sodm/main.sodm)
+
+add_lib(sodm/test.sodm)

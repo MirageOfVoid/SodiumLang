@@ -1,0 +1,24 @@
+use io
+
+struct vector {
+    var x: int
+    var y: int
+
+    constructor (self, x: int, y: int) {
+        self.x = x
+        self.y = y
+    }
+
+    operator + (v1: vector, v2: vector): vector = vector(v1.x + v2.x, v1.y + v2.y)
+    operator - (vec: vector): vector = vector(-vec.x, -vec.y)
+}
+
+operator - (v1: vector, v2: vector): vector = v1 + (-v2)
+
+function main(): int {
+    var v1: vector(10, 2)
+    var v2: vector = vector(8, 9)
+    var v3 = v1 - v2
+    io.println("(" + v3.x + ";" + v3.y + ")")
+    return 0
+}

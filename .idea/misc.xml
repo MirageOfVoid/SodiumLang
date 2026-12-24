@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="ConnektScriptState">
+    <option name="scriptFileState">
+      <list>
+        <ConnektScriptState>
+          <option name="fileUrl" value="file://$PROJECT_DIR$/src/main/java/net/sodm/util/value/primitives/sconnekt.connekt.kts" />
+        </ConnektScriptState>
+        <ConnektScriptState>
+          <option name="fileUrl" value="file://$PROJECT_DIR$/src/main/java/net/sodm/util/value/primitives/ssss.connekt.kts" />
+        </ConnektScriptState>
+        <ConnektScriptState>
+          <option name="fileUrl" value="file://$PROJECT_DIR$/src/main/java/net/sodm/util/value/primitives/aboba.connekt.kts" />
+        </ConnektScriptState>
+      </list>
+    </option>
+  </component>
+  <component name="ExternalStorageConfigurationManager" enabled="true" />
+  <component name="MavenProjectsManager">
+    <option name="originalFiles">
+      <list>
+        <option value="$PROJECT_DIR$/pom.xml" />
+      </list>
+    </option>
+  </component>
+  <component name="ProjectRootManager" version="2" languageLevel="JDK_25" project-jdk-name="25" project-jdk-type="JavaSDK">
+    <output url="file://$PROJECT_DIR$/out" />
+  </component>
+  <component name="ProjectType">
+    <option name="id" value="jpab" />
+  </component>
+</project>
