@@ -4,10 +4,10 @@ import net.sodm.util.token.TokenType;
 
 import java.util.List;
 
-public abstract class TypeId {
+public abstract sealed class TypeId permits TypeId.PrimitiveId, TypeId.ClassId, TypeId.ArrayId, TypeId.FunctionTypeId, TypeId.NoneableId {
     private TypeId() {}
 
-    public static class PrimitiveId extends TypeId {
+    public static final class PrimitiveId extends TypeId {
         private final TokenType tokenType;
 
         public PrimitiveId(TokenType tokenType) {
@@ -29,7 +29,7 @@ public abstract class TypeId {
         }
     }
 
-    public static class ClassId extends TypeId {
+    public static final class ClassId extends TypeId {
         private final String name;
         private final List<TypeId> arguments;
 
@@ -57,7 +57,7 @@ public abstract class TypeId {
         }
     }
 
-    public static class ArrayId extends TypeId {
+    public static final class ArrayId extends TypeId {
         private final TypeId elementId;
 
         public ArrayId(TypeId elementId) {
@@ -86,7 +86,7 @@ public abstract class TypeId {
         }
     }
 
-    public static class FunctionTypeId extends TypeId {
+    public static final class FunctionTypeId extends TypeId {
         private final List<TypeId> paramTypes;
         private final TypeId returnType;
 
@@ -117,6 +117,29 @@ public abstract class TypeId {
         @Override
         public String id() {
             return id;
+        }
+    }
+
+    public static final class NoneableId extends TypeId {
+
+        private final TypeId inner;
+
+        public NoneableId(TypeId inner) {
+            this.inner = inner;
+        }
+
+        public TypeId getInner() {
+            return inner;
+        }
+
+        @Override
+        public String id() {
+            return inner.id() + "?";
+        }
+
+        @Override
+        public String toString() {
+            return id();
         }
     }
 

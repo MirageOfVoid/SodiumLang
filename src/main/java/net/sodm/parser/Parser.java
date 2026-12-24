@@ -220,78 +220,17 @@ public class Parser {
         }
 
         TypeId typeId;
-        boolean noneable;
         if (match(COLON)) {
             typeId = parseType();
             if (typeId instanceof TypeId.PrimitiveId primitiveId && primitiveId.getTokenType() == VOID)
                 throw new ParsingError("Cannot declare variable with type void");
-
-            noneable = match(QUESTION);
         } else {
             typeId = null;
-            noneable = false;
         }
         consume(ASSIGN);
         AstNode value = expression();
 
-        if (value instanceof FunctionRefExpression functionRef) {
-
-        }
-
-        return new VarDeclarationStatement(name.getValue(), typeId, noneable, c, value);
-    }
-
-    private TypeId parseType() {
-        Token token = read();
-        if (token.getType() == VOID)
-            return new TypeId.PrimitiveId(VOID);
-
-        TypeId base = switch (token.getType()) {
-            case INT, FLOAT, BOOL, CHAR -> new TypeId.PrimitiveId(token.getType());
-            case ID -> parseIdType(token);
-            case FUNCTION -> parseFuncType();
-            default -> throw new ParsingError("Illegal token '%s' at line %s pos %s".formatted(token.getType(), token.getLine(), token.getPos()));
-        };
-
-        if (match(OPEN_BRACE)) {
-            int dimensions = 1;
-            consume(CLOSE_BRACE);
-            while (match(OPEN_BRACE)) {
-                dimensions++;
-                consume(CLOSE_BRACE);
-            }
-            return TypeId.ArrayId.of(base, dimensions);
-        }
-        return base;
-    }
-
-    private TypeId parseIdType(Token startToken) {
-        if (match(LT)) {
-            List<TypeId> arguments = new ArrayList<>();
-            do {
-                arguments.add(parseType());
-            } while (match(COMMA));
-            consume(GT);
-            return new TypeId.ClassId(startToken.getValue(), arguments);
-        }
-        return new TypeId.ClassId(startToken.getValue());
-    }
-
-    private TypeId parseFuncType() {
-        consume(LT);
-        consume(OPEN_PAREN);
-        List<TypeId> arguments = new ArrayList<>();
-        if (!match(CLOSE_PAREN)) {
-            do {
-                arguments.add(parseType());
-            } while (match(COMMA));
-            consume(CLOSE_PAREN);
-        }
-        consume(COLON);
-        TypeId returnType = parseType();
-        consume(GT);
-
-        return new TypeId.FunctionTypeId(arguments, returnType);
+        return new VarDeclarationStatement(name.getValue(), typeId, c, value);
     }
 
     public AstNode expression() {
@@ -554,5 +493,57 @@ public class Parser {
     private Token consume(TokenType type) {
         return consume(type, current -> "Unexpected token type %s at line %s pos %s: %s waited"
                 .formatted(current.getType(), current.getLine(), current.getPos(), type));
+    }
+    private TypeId parseType() {
+        Token token = read();
+        if (token.getType() == VOID)
+            return new TypeId.PrimitiveId(VOID);
+
+        TypeId base = switch (token.getType()) {
+            case INT, FLOAT, BOOL, CHAR -> new TypeId.PrimitiveId(token.getType());
+            case ID -> parseIdType(token);
+            case FUNCTION -> parseFuncType();
+            default -> throw new ParsingError("Illegal token '%s' at line %s pos %s".formatted(token.getType(), token.getLine(), token.getPos()));
+        };
+
+        while (true) {
+            if (match(QUESTION))
+                base = new TypeId.NoneableId(base);
+            else if (match(OPEN_BRACE)) {
+                consume(CLOSE_BRACE);
+                base = new TypeId.ArrayId(base);
+            } else break;
+        }
+
+        return base;
+    }
+
+    private TypeId parseIdType(Token startToken) {
+        if (match(LT)) {
+            List<TypeId> arguments = new ArrayList<>();
+            do {
+                arguments.add(parseType());
+            } while (match(COMMA));
+            consume(GT);
+            new TypeId.ClassId(startToken.getValue(), arguments);
+        }
+        return new TypeId.ClassId(startToken.getValue());
+    }
+
+    private TypeId parseFuncType() {
+        consume(LT);
+        consume(OPEN_PAREN);
+        List<TypeId> arguments = new ArrayList<>();
+        if (!match(CLOSE_PAREN)) {
+            do {
+                arguments.add(parseType());
+            } while (match(COMMA));
+            consume(CLOSE_PAREN);
+        }
+        consume(COLON);
+        TypeId returnType = parseType();
+        consume(GT);
+
+        return new TypeId.FunctionTypeId(arguments, returnType);
     }
 }

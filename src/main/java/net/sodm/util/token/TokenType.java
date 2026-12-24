@@ -37,6 +37,7 @@ public enum TokenType {
     FUNCTIONAL_OPERATOR("::", Tag.OPERATOR),
     AMP("&", Tag.OPERATOR),
     QUESTION("?", Tag.OPERATOR),
+    D_QUESTION("??", Tag.OPERATOR),
 
     OPEN_PAREN("(", Tag.OPERATOR),
     CLOSE_PAREN(")", Tag.OPERATOR),

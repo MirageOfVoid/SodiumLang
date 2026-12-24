@@ -10,15 +10,13 @@ public class VarDeclarationStatement extends MetadataContainer<Type> implements 
 
     private final boolean constant;
     private final AstNode value;
-    private final boolean noneable;
     private final TypeId type;
     private final String name;
 
-    public VarDeclarationStatement(String name, TypeId typeId, boolean noneable, boolean constant, AstNode value) {
+    public VarDeclarationStatement(String name, TypeId typeId, boolean constant, AstNode value) {
         this.value = value;
         this.name = name;
         this.type = typeId;
-        this.noneable = noneable;
         this.constant = constant;
     }
 
@@ -28,10 +26,6 @@ public class VarDeclarationStatement extends MetadataContainer<Type> implements 
 
     public AstNode getValue() {
         return value;
-    }
-
-    public boolean isNoneable() {
-        return noneable;
     }
 
     public TypeId getType() {
@@ -50,7 +44,7 @@ public class VarDeclarationStatement extends MetadataContainer<Type> implements 
     @Override
     public String toString() {
         String token = constant ? "const" : "var";
-        String type = this.type == null ? "" : (": " + this.type + (noneable ? "?" : ""));
+        String type = this.type == null ? "" : (": " + this.type);
         return token + " " + name + type + " = " + value;
     }
 }

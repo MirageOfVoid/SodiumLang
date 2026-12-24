@@ -187,45 +187,21 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
         if (stack.peek().variables().map.containsKey(node.getName()))
             throw new SemanticError("Variable %s already exists in this scope", node.getName()).at(node);
 
-        boolean noneable = node.isNoneable();
         boolean constant = node.isConstant();
         String name = node.getName();
-        // Declared in code
-        Type declared = parseType(node.getType());
 
-        // Value expression type
+        Type declared = parseType(node.getType());
         Type given = node.getValue().accept(this);
 
-//        if (declared instanceof FunctionType declaredFuncType) {
-//            if (!noneable && given == PrimitiveType.NONE)
-//                throw new SemanticError("Cannot assign none value to present variable " + name);
-//            if (given != PrimitiveType.FUNCTION_REF)
-//                throw new SemanticError("Incompatible types: %s cannot be converted to function reference", given);
-//             visitFuncRef0(new FunctionRefExpression(), declaredFuncType);
-//        }
-
         if (declared == null) {
-            if (given == PrimitiveType.NONE || given == PrimitiveType.VOID) {
-                throw new SemanticError("Cannot infer type for variable %s: %s not allowed here", name, given).at(node);
-            }
-            stack.peek().variables().add(new VariableHeader(name, given, noneable, constant));
-            node.setData(given);
-            return PrimitiveType.VOID;
-        }
-
-        if (given == PrimitiveType.VOID)
-            throw new SemanticError("Cannot assign value for variable %s: given value is void", name).at(node);
-
-        if (!noneable && given == PrimitiveType.NONE)
-            throw new SemanticError("Cannot assign none value for present variable " + name).at(node);
-
-        if (given != PrimitiveType.NONE)
-            if (!given.equals(declared))
-                throw new SemanticError("Incompatible types: %s cannot be converted to %s", given, declared).at(node);
-
+            if (given == PrimitiveType.NONE)
+                throw new SemanticError("Cannot infer type for variable %s: given value is none", name);
+            declared = given;
+        } else if (!canConvert(given, declared))
+            throw new SemanticError("Incompatible types: %s cannot be converted to %s", given, declared).at(node);
 
         node.setData(declared);
-        stack.peek().variables().add(new VariableHeader(name, declared, noneable, constant));
+        stack.peek().variables().add(new VariableHeader(name, declared, constant));
         return PrimitiveType.VOID;
     }
 
@@ -239,20 +215,8 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
             throw new SemanticError("Cannot assign a value to constant " + node.getName()).at(node);
 
         Type newValueType = node.getNewValue().accept(this);
-        if (newValueType == PrimitiveType.VOID)
-            throw new SemanticError("Cannot assign value for variable %s: given value is void", node.getName()).at(node);
-
-        if (newValueType == PrimitiveType.NONE) {
-            if (var.noneable())
-                return PrimitiveType.NONE;
-            throw new SemanticError("Cannot assign none value for present variable " + node.getName()).at(node);
-        }
-
-        // todo: if not var.type().is_parent_of(newValueType) or newValueType != var.type()
-        if (!newValueType.equals(var.type()))
-            throw new SemanticError("Incompatible types: %s cannot be converted to %s", newValueType, var.type()).at(node);
-
-        // todo: if var is dangling reference (thr)
+        if (!canConvert(newValueType, var.type()))
+            throw new SemanticError("Incompatible types: %s cannot be converted to %s", newValueType, var.type());
 
         return newValueType;
     }
@@ -289,7 +253,7 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
     @Override
     public Type visit(IfElseStatement node) {
         Type conditionType = node.getCondition().accept(this);
-        if (conditionType != PrimitiveType.BOOL)
+        if (!canConvert(conditionType, PrimitiveType.BOOL))
             throw new SemanticError("Incompatible types: %s cannot be converted to %s", conditionType, PrimitiveType.BOOL).at(node);
 
         if (node.getStatement1() instanceof VarDeclarationStatement || node.getStatement2() instanceof VarDeclarationStatement)
@@ -314,7 +278,7 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
         stack.push();
         node.getCounter().accept(this);
         Type conditionType = node.getCondition().accept(this);
-        if (conditionType != PrimitiveType.BOOL)
+        if (!canConvert(conditionType, PrimitiveType.BOOL))
             throw new SemanticError("Incompatible types: %s cannot be converted to %s", conditionType, PrimitiveType.BOOL).at(node);
         loopDepth++;
 
@@ -330,7 +294,7 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
     @Override
     public Type visit(WhileLoopStatement node) {
         Type conditionType = node.getCondition().accept(this);
-        if (conditionType != PrimitiveType.BOOL)
+        if (!canConvert(conditionType, PrimitiveType.BOOL))
             throw new SemanticError("Incompatible types: %s cannot be converted to %s", conditionType, PrimitiveType.BOOL).at(node);
         loopDepth++;
         node.getIteration().accept(this);
@@ -356,7 +320,7 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
     @Override
     public Type visit(DoWhileLoopStatement node) {
         Type conditionType = node.getCondition().accept(this);
-        if (conditionType != PrimitiveType.BOOL)
+        if (!canConvert(conditionType, PrimitiveType.BOOL))
             throw new SemanticError("Incompatible types: %s cannot be converted to %s", conditionType, PrimitiveType.BOOL).at(node);
         loopDepth++;
         node.getIteration().accept(this);
@@ -366,15 +330,12 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
 
     @Override
     public Type visit(ForeachLoopStatement node) {
-//        if (stack.peek().variables().map.containsKey(node.getIterator()))
-//            throw new SemanticError("Variable %s already exists in this scope", node.getIterator()).atString(node);
-
         Type type = node.getArray().accept(this);
         if (!(type instanceof ArrayType arrayType))
             throw new SemanticError("Array required, %s found", type).at(node);
 
         this.stack.push();
-        this.stack.peek().variables().add(new VariableHeader(node.getIterator(), arrayType.getElementType(), true, false));
+        this.stack.peek().variables().add(new VariableHeader(node.getIterator(), arrayType.getElementType(), false));
 
         loopDepth++;
         node.getIteration().accept(this);
@@ -391,11 +352,11 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
         if (!(arrayT instanceof ArrayType arrayType))
             throw new SemanticError("Array required, %s found", arrayT).at(node);
         Type indexType = node.getIndex().accept(this);
-        if (indexType != PrimitiveType.INT)
+        if (!canConvert(indexType, PrimitiveType.INT))
             throw new SemanticError("Incompatible types: %s cannot be converted to %s", indexType, PrimitiveType.INT).at(node);
         Type valueType = node.getValue().accept(this);
         Type arrayElementType = arrayType.getElementType();
-        if (valueType != arrayElementType && valueType != PrimitiveType.NONE)
+        if (!canConvert(valueType, arrayElementType))
             throw new SemanticError("Incompatible types: %s cannot be converted to %s", valueType, arrayElementType).at(node);
         return valueType;
     }
@@ -428,11 +389,11 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
         functionAlive = true;
 
         parameters.forEach(parameter ->
-                stack.peek().variables().add(new VariableHeader(parameter.getName(), parameter.getType(), parameter.isNoneable(), parameter.isConstant())));
+                stack.peek().variables().add(new VariableHeader(parameter.getName(), parameter.getType(), parameter.isConstant())));
         node.getBody().accept(this);
 
         if (returnType != PrimitiveType.VOID && functionAlive)
-            throw new SemanticError("Cannot find return statement in function " + currentFunction.name()).at(node);
+            throw new SemanticError("Cannot find return statement in function " + currentFunction.name());
 
         stack.pop();
         currentFunction = outer;
@@ -446,14 +407,10 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
         if (currentFunction == null)
             throw new SemanticError("Called return operator outsize function").at(node);
         Type type = node.getValue() == null ? PrimitiveType.VOID : node.getValue().accept(this);
-        if (type == PrimitiveType.NONE && !currentFunction.noneable())
-            throw new SemanticError("Cannot return none value from present function " + currentFunction.name()).at(node);
-        if (type != currentFunction.returnType() && (type != PrimitiveType.NONE && !currentFunction.noneable()))
-            throw new SemanticError("Incompatible return type in function %s: %s cannot be converted to %s", currentFunction.name(), type, currentFunction.returnType())
-                    .at(node);
+        if (!canConvert(type, currentFunction.returnType()))
+            throw new SemanticError("Incompatible types: %s cannot be converted to %s", type, currentFunction.returnType()).at(node);
 
         functionAlive = false;
-
         return PrimitiveType.VOID;
     }
 
@@ -487,7 +444,7 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
             throw new SemanticError("Variable %s already exists in this scope", node.getName()).at(node);
 
         Type sizeType = node.getSize().accept(this);
-        if (sizeType != PrimitiveType.INT)
+        if (!canConvert(sizeType, PrimitiveType.INT))
             throw new SemanticError("Incompatible types: %s cannot be converted to %s", sizeType, PrimitiveType.INT).at(node);
 
         Type type = parseType(node.getTypeId());
@@ -498,7 +455,7 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
             throw new SemanticError("Cannot create array of " + PrimitiveType.VOID);
 
         node.setData(arrayType);
-        stack.peek().variables().add(new VariableHeader(node.getName(), type, false, node.isConstant()));
+        stack.peek().variables().add(new VariableHeader(node.getName(), type, node.isConstant()));
         return PrimitiveType.VOID;
     }
 
@@ -564,8 +521,12 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
             case TypeId.ClassId classId -> parseClass(classId);
             case TypeId.ArrayId arrayId -> parseArray(arrayId);
             case TypeId.FunctionTypeId functionTypeId -> parseFuncType(functionTypeId);
-            default -> throw new IllegalStateException("Unexpected value: " + typeId);
+            case TypeId.NoneableId noneableId -> parseNoneable(noneableId);
         };
+    }
+
+    private Type parseNoneable(TypeId.NoneableId noneableId) {
+        return new Noneable(parseType(noneableId.getInner()));
     }
 
     private Type parseFuncType(TypeId.FunctionTypeId functionTypeId) {
@@ -591,5 +552,17 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
 
     private Type parseArray(TypeId.ArrayId arrayId) {
         return ArrayType.of(parseType(arrayId.getElementId()));
+    }
+
+    private boolean canConvert(Type value, Type target) {
+        if (target == PrimitiveType.VOID || value == PrimitiveType.VOID)
+            return false;
+
+        if (target instanceof Noneable noneable) {
+            if (value == PrimitiveType.NONE) return true;
+            return canConvert(value, noneable.getInner());
+        }
+
+        return value.equals(target);
     }
 }
