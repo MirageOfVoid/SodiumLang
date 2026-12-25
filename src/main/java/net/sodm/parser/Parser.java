@@ -314,6 +314,8 @@ public class Parser {
                     return new ArrayIndexAssignmentStatement(expr, index, value);
                 }
                 expr = new ArrayElementExpression(expr, index);
+            } else if (match(D_BANG)) {
+                expr = new DoubleBangOperatorExpression(expr);
             } else break;
         }
 

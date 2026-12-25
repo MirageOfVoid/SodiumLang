@@ -321,6 +321,14 @@ public class Executor implements AstVisitor<Value> {
     }
 
     @Override
+    public Value visit(DoubleBangOperatorExpression node) {
+        Value value = node.getValue().accept(this);
+        if (value instanceof NoneValue)
+            throw new ExecutionError("Unary operator '!!': none found");
+        return value;
+    }
+
+    @Override
     public Value visit(GetArraySizeExpression node) {
         Value value = node.getExpr().accept(this);
         if (value instanceof ArrayValue array)

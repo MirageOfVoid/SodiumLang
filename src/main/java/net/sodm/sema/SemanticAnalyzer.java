@@ -15,6 +15,7 @@ import net.sodm.util.ast.statement.GetTypeNameExpression;
 import net.sodm.util.ast.expression.*;
 import net.sodm.util.ast.statement.*;
 import net.sodm.util.type.*;
+import net.sodm.util.value.primitives.NoneValue;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -139,6 +140,8 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
     @Override
     public Type visit(GetArraySizeExpression node) {
         Type type = node.getExpr().accept(this);
+        if (type instanceof Noneable noneable)
+            type = noneable.getInner();
         if (!(type instanceof ArrayType))
             throw new SemanticError("Incompatible types: %s cannot be converted to array", type).at(node);
 
@@ -148,12 +151,13 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
     @Override
     public Type visit(ArrayElementExpression node) {
         Type arrayType = node.getArray().accept(this);
-
+        if (arrayType instanceof Noneable noneable)
+            arrayType = noneable.getInner();
         if (!(arrayType instanceof ArrayType array))
             throw new SemanticError("Cannot get array element: variable " + node.getArray() + " is " + arrayType + ", array required").at(node);
 
         Type type = node.getIndex().accept(this);
-        if (type != PrimitiveType.INT)
+        if (!canConvert(type, PrimitiveType.INT))
             throw new SemanticError("Incompatible types: %s cannot be converted to %s", type, PrimitiveType.INT).at(node);
 
         return array.getElementType();
@@ -331,6 +335,8 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
     @Override
     public Type visit(ForeachLoopStatement node) {
         Type type = node.getArray().accept(this);
+        if (type instanceof Noneable noneable)
+            type = noneable.getInner();
         if (!(type instanceof ArrayType arrayType))
             throw new SemanticError("Array required, %s found", type).at(node);
 
@@ -349,6 +355,8 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
     @Override
     public Type visit(ArrayIndexAssignmentStatement node) {
         Type arrayT = node.getArray().accept(this);
+        if (arrayT instanceof Noneable noneable)
+            arrayT = noneable.getInner();
         if (!(arrayT instanceof ArrayType arrayType))
             throw new SemanticError("Array required, %s found", arrayT).at(node);
         Type indexType = node.getIndex().accept(this);
@@ -496,6 +504,14 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
         return arrayType;
     }
 
+    @Override
+    public Type visit(DoubleBangOperatorExpression node) {
+        Type type = node.getValue().accept(this);
+        if (type == PrimitiveType.NONE)
+            throw new SemanticError("Cannot apply value for unary operator '!!': value is always none");
+        return type instanceof Noneable n ? n.getInner() : type;
+    }
+
     private void visitFuncRef0(FunctionRefExpression node, Type funcType) {
         if (!(funcType instanceof FunctionType functionType))
             throw new SemanticError("Function reference required, %s found", funcType);
@@ -530,9 +546,10 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
     }
 
     private Type parseFuncType(TypeId.FunctionTypeId functionTypeId) {
-        List<Type> args = functionTypeId.getParamTypes().stream().map(this::parseType).toList();
-        Type returnType = parseType(functionTypeId.getReturnType());
-        return new FunctionType(args, returnType);
+        throw new UnsupportedOperationException("Function references");
+//        List<Type> args = functionTypeId.getParamTypes().stream().map(this::parseType).toList();
+//        Type returnType = parseType(functionTypeId.getReturnType());
+//        return new FunctionType(args, returnType);
     }
 
     private Type parsePrimitive(TypeId.PrimitiveId primitiveId) {

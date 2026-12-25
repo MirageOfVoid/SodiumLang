@@ -38,6 +38,7 @@ public enum TokenType {
     AMP("&", Tag.OPERATOR),
     QUESTION("?", Tag.OPERATOR),
     D_QUESTION("??", Tag.OPERATOR),
+    D_BANG("!!", Tag.OPERATOR),
 
     OPEN_PAREN("(", Tag.OPERATOR),
     CLOSE_PAREN(")", Tag.OPERATOR),
