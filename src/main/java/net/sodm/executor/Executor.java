@@ -248,31 +248,24 @@ public class Executor implements AstVisitor<Value> {
     @Override
     public Value visit(FunctionalExpression node) {
         List<Value> values = node.getArguments().stream().map(arg -> arg.accept(this)).toList();
-        List<FunctionParameter> params = node.getData().getFirst();
+        List<FunctionParameter> params = node.getData().parameters();
         Map<String, Value> old = new HashMap<>();
         for (int i = 0; i < values.size(); i++) {
-            Value value = values.get(i);
             FunctionParameter parameter = params.get(i);
             Value oldValue = variables.get(parameter.getName());
             if (oldValue != null)
                 old.put(parameter.getName(), oldValue);
-            if (!parameter.isNoneable() && value instanceof NoneValue)
-                throw new ExecutionError("Cannot use none value for present parameter " + parameter.getName());
             variables.put(params.get(i).getName(), values.get(i));
         }
         Value returnValue;
         try {
-            functions.get(node.getData().getSecons()).getBody().accept(this);
+            node.getData().declaration().getBody().accept(this);
             returnValue = VoidValue.INSTANCE;
         } catch (ReturnStatement returnStatement) {
             if (returnStatement.getValue() == null) {
                 returnValue = VoidValue.INSTANCE;
             } else {
-                Value value = returnStatement.getValue().accept(this);
-                if (!node.getData().getThird() && value instanceof NoneValue) {
-                    throw new ExecutionError("Cannot return none value from present function " + node.getName());
-                }
-                returnValue = value;
+                returnValue = returnStatement.getValue().accept(this);
             }
         }
 

@@ -5,10 +5,9 @@ import net.sodm.lib.function.FunctionSignature;
 import net.sodm.lib.operator.Operator;
 import net.sodm.lib.operator.OperatorType;
 import net.sodm.lib.operator.primitive_operators.PrimitiveTypeOperators;
-import net.sodm.lib.scope.Handler;
 import net.sodm.lib.scope.Scope;
+import net.sodm.lib.scope.Stack;
 import net.sodm.lib.variable.VariableHeader;
-import net.sodm.util.Triple;
 import net.sodm.util.ast.AstNode;
 import net.sodm.util.ast.AstVisitor;
 import net.sodm.util.ast.statement.GetTypeNameExpression;
@@ -27,7 +26,7 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
 
     private int loopDepth = 0;
 
-    private final Scope.Stack stack = new Scope.Stack();
+    private final Stack stack = new Stack();
 
     @Override
     public Type visit(ValueExpression node) {
@@ -52,20 +51,12 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
         }
         throw new SemanticError("(Cannot find overloaded operator) Bad operand type %s for unary operator '%s'".formatted(type, node.getOperatorType())).at(node);
 
-//        else
-//            operator = Operators.from(node.getOperatorType(), PrimitiveType.VOID, type);
-
     }
 
     @Override
     public Type visit(BinaryExpression node) {
         Type left = node.getLeft().accept(this);
         Type right = node.getRight().accept(this);
-
-//        if (left == PrimitiveType.VOID || left == PrimitiveType.NONE)
-//            throw new SemanticError("%s not allowed for unary binary '%s'".formatted(left, node.getOperatorType()));
-//        if (right == PrimitiveType.VOID || right == PrimitiveType.NONE)
-//            throw new SemanticError("%s not allowed for unary binary '%s'".formatted(right, node.getOperatorType()));
 
         if (left == PrimitiveType.VOID || right == PrimitiveType.VOID)
             throw new SemanticError("%s not allowed for unary binary '%s'".formatted(PrimitiveType.VOID, node.getOperatorType())).at(node);
@@ -118,12 +109,12 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
         if (type1 == type2)
             return type1;
 
-        throw new SemanticError("Incompatible types: %s cannot be converter to %s", type1, type2).at(node);
+        throw new SemanticError("Incompatible types: %s cannot be converted to %s", type1, type2).at(node);
     }
 
     @Override
     public Type visit(IdentifierExpression node) {
-        VariableHeader header = stack.peek().variables().get(node.getName());
+        VariableHeader header = stack.getVariable(node.getName());
 
         if (header == null)
             throw new SemanticError("Cannot find symbol: variable " + node.getName()).at(node);
@@ -188,7 +179,7 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
 
     @Override
     public Type visit(VarDeclarationStatement node) {
-        if (stack.peek().variables().map.containsKey(node.getName()))
+        if (stack.hasVariable(node.getName()))
             throw new SemanticError("Variable %s already exists in this scope", node.getName()).at(node);
 
         boolean constant = node.isConstant();
@@ -199,19 +190,19 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
 
         if (declared == null) {
             if (given == PrimitiveType.NONE)
-                throw new SemanticError("Cannot infer type for variable %s: given value is none", name);
+                throw new SemanticError("Cannot infer type for variable %s: given value is none", name).at(node);
             declared = given;
         } else if (!canConvert(given, declared))
             throw new SemanticError("Incompatible types: %s cannot be converted to %s", given, declared).at(node);
 
         node.setData(declared);
-        stack.peek().variables().add(new VariableHeader(name, declared, constant));
+        stack.addVariable(new VariableHeader(name, declared, constant));
         return PrimitiveType.VOID;
     }
 
     @Override
     public Type visit(VarAssignmentStatement node) {
-        VariableHeader var = stack.peek().variables().get(node.getName());
+        VariableHeader var = stack.getVariable(node.getName());
         if (var == null)
             throw new SemanticError("Cannot find symbol: variable " + node.getName()).at(node);
 
@@ -233,11 +224,11 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
             throw new SemanticError("Cannot delete variable %s inside loop", name).at(node);
         }
 
-        Handler.DeleteResult result = stack.peek().variables().delete(name);
+        Scope.RemoveResult result = stack.removeVariable(name);
 
-        if (result == Handler.DeleteResult.NOT_FOUND)
+        if (result == Scope.RemoveResult.NOT_FOUND)
             throw new SemanticError("Cannot find symbol: variable " + name).at(node);
-        if (result == Handler.DeleteResult.UNABLE)
+        if (result == Scope.RemoveResult.UNABLE)
             throw new SemanticError("Cannot delete constant " + name).at(node);
         return PrimitiveType.VOID;
     }
@@ -334,6 +325,8 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
 
     @Override
     public Type visit(ForeachLoopStatement node) {
+        if (stack.hasVariable(node.getIterator()))
+            throw new SemanticError("Variable " + node.getIterator() + " already exists");
         Type type = node.getArray().accept(this);
         if (type instanceof Noneable noneable)
             type = noneable.getInner();
@@ -341,7 +334,7 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
             throw new SemanticError("Array required, %s found", type).at(node);
 
         this.stack.push();
-        this.stack.peek().variables().add(new VariableHeader(node.getIterator(), arrayType.getElementType(), false));
+        this.stack.addVariable(new VariableHeader(node.getIterator(), arrayType.getElementType(), false));
 
         loopDepth++;
         node.getIteration().accept(this);
@@ -380,7 +373,7 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
                     Type type = parseType(header.getType());
                     if (type == null)
                         throw new SemanticError("Cannot infer parameter type").at(node);
-                    return new FunctionParameter(header.getName(), type, header.isNoneable(), header.isConstant());
+                    return new FunctionParameter(header.getName(), type, header.isConstant());
                 })
                 .toList();
 
@@ -388,16 +381,19 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
         if (returnType == null)
             throw new SemanticError("Cannot infer return type for function " + node.getName()).at(node);
         FunctionSignature outer = currentFunction;
-        currentFunction = new FunctionSignature(node.getName(), parameters, returnType, node.isNoneable());
-        String hashableString = FunctionSignature.hashableString(currentFunction);
-        if (stack.peek().functions().map.containsKey(hashableString))
-            throw new SemanticError("Function " + node.getName() + " already exists in this scope");
-        stack.peek().functions().add(hashableString, currentFunction);
+        currentFunction = new FunctionSignature(node.getName(), parameters, returnType, node);
+
+        if (functionExists(currentFunction.name(), currentFunction.parameters().stream().map(FunctionParameter::getType).toList())) {
+            throw new SemanticError("Function " + currentFunction.name() + " already exists");
+        }
+
+        stack.addFunction(currentFunction);
         stack.push();
         functionAlive = true;
 
         parameters.forEach(parameter ->
-                stack.peek().variables().add(new VariableHeader(parameter.getName(), parameter.getType(), parameter.isConstant())));
+                stack.addVariable(new VariableHeader(parameter.getName(), parameter.getType(), parameter.isConstant())));
+
         node.getBody().accept(this);
 
         if (returnType != PrimitiveType.VOID && functionAlive)
@@ -406,7 +402,6 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
         stack.pop();
         currentFunction = outer;
         functionAlive = false;
-        node.setData(hashableString);
         return PrimitiveType.VOID;
     }
 
@@ -415,7 +410,10 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
         if (currentFunction == null)
             throw new SemanticError("Called return operator outsize function").at(node);
         Type type = node.getValue() == null ? PrimitiveType.VOID : node.getValue().accept(this);
-        if (!canConvert(type, currentFunction.returnType()))
+        if (type == PrimitiveType.VOID) {
+          if (currentFunction.returnType() != PrimitiveType.VOID)
+              throw new SemanticError("Incompatible types: tried to return void-value from function %s, %s waited", currentFunction.name(), currentFunction.returnType());
+        } else if (!canConvert(type, currentFunction.returnType()))
             throw new SemanticError("Incompatible types: %s cannot be converted to %s", type, currentFunction.returnType()).at(node);
 
         functionAlive = false;
@@ -430,8 +428,7 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
             argumentTypes.add(arg.accept(this));
         }
 
-        String hashableString = FunctionSignature.hashableString(node.getName(), argumentTypes);
-        FunctionSignature signature = stack.peek().functions().get(hashableString);
+        FunctionSignature signature = selectFuncOverloading(node.getName(), argumentTypes, null);
         if (signature == null) {
             StringBuilder args = new StringBuilder();
             for (int i = 0; i < argumentTypes.size(); i++) {
@@ -442,14 +439,14 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
             throw new SemanticError("Cannot find symbol: function " + node.getName() + (args.isEmpty() ? "" : " for " + args)).at(node);
         }
 
-        node.setData(new Triple<>(signature.parameters(), hashableString, signature.noneable()));
+        node.setData(signature);
         return signature.returnType();
     }
 
     @Override
     public Type visit(ArrayVarDeclStatement node) {
-        if (stack.peek().variables().map.containsKey(node.getName()))
-            throw new SemanticError("Variable %s already exists in this scope", node.getName()).at(node);
+        if (stack.hasVariable(node.getName()))
+            throw new SemanticError("Variable %s already exists", node.getName()).at(node);
 
         Type sizeType = node.getSize().accept(this);
         if (!canConvert(sizeType, PrimitiveType.INT))
@@ -463,7 +460,7 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
             throw new SemanticError("Cannot create array of " + PrimitiveType.VOID);
 
         node.setData(arrayType);
-        stack.peek().variables().add(new VariableHeader(node.getName(), type, node.isConstant()));
+        stack.addVariable(new VariableHeader(node.getName(), type, node.isConstant()));
         return PrimitiveType.VOID;
     }
 
@@ -512,23 +509,23 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
         return type instanceof Noneable n ? n.getInner() : type;
     }
 
-    private void visitFuncRef0(FunctionRefExpression node, Type funcType) {
-        if (!(funcType instanceof FunctionType functionType))
-            throw new SemanticError("Function reference required, %s found", funcType);
-        FunctionSignature functionSignature = stack.peek().functions().get(FunctionSignature.hashableString(node.getName(), functionType.getParameterTypes()));
-        if (functionSignature == null || functionSignature.parameters().size() != functionType.getParameterTypes().size()) {
-            List<Type> argumentTypes = functionType.getParameterTypes();
-            StringBuilder args = new StringBuilder();
-            for (int i = 0; i < argumentTypes.size(); i++) {
-                args.append(argumentTypes.get(i));
-                if (i != argumentTypes.size() - 1)
-                    args.append(", ");
-            }
-            throw new SemanticError("Cannot find symbol: function " + node.getName() + (args.isEmpty() ? "" : " for " + args)).at(node);
-        }
-        node.setData(functionSignature);
-
-    }
+//    private void visitFuncRef0(FunctionRefExpression node, Type funcType) {
+//        if (!(funcType instanceof FunctionType functionType))
+//            throw new SemanticError("Function reference required, %s found", funcType);
+//        FunctionSignature functionSignature = stack.peek().functions().get(FunctionSignature.hashableString(node.getName(), functionType.getParameterTypes()));
+//        if (functionSignature == null || functionSignature.parameters().size() != functionType.getParameterTypes().size()) {
+//            List<Type> argumentTypes = functionType.getParameterTypes();
+//            StringBuilder args = new StringBuilder();
+//            for (int i = 0; i < argumentTypes.size(); i++) {
+//                args.append(argumentTypes.get(i));
+//                if (i != argumentTypes.size() - 1)
+//                    args.append(", ");
+//            }
+//            throw new SemanticError("Cannot find symbol: function " + node.getName() + (args.isEmpty() ? "" : " for " + args)).at(node);
+//        }
+//        node.setData(functionSignature);
+//
+//    }
 
     private Type parseType(TypeId typeId) {
         return switch (typeId) {
@@ -571,15 +568,73 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
         return ArrayType.of(parseType(arrayId.getElementId()));
     }
 
+    private boolean matchTypes(Type value, Type target) {
+        if (value instanceof Noneable && target instanceof Noneable)
+            return true;
+        return value.equals(target);
+    }
+
     private boolean canConvert(Type value, Type target) {
         if (target == PrimitiveType.VOID || value == PrimitiveType.VOID)
             return false;
 
-        if (target instanceof Noneable noneable) {
+        if (target instanceof Noneable nTarget) {
+            if (value instanceof Noneable nValue)
+                return canConvert(nValue.getInner(), nTarget.getInner());
             if (value == PrimitiveType.NONE) return true;
-            return canConvert(value, noneable.getInner());
+            return canConvert(value, nTarget.getInner());
         }
 
         return value.equals(target);
+    }
+
+    private boolean functionExists(String name, List<Type> input) {
+        List<FunctionSignature> candidates = stack.getCandidateFunctions(name);
+        if (candidates.isEmpty())
+            return false;
+
+        for (FunctionSignature candidate : candidates) {
+            List<Type> candidateTypes = candidate.parameters().stream().map(FunctionParameter::getType).toList();
+            if (candidateTypes.size() != input.size())
+                continue;
+            boolean matches = true;
+            for (int i = 0; i < candidateTypes.size(); i++) {
+                if (!matchTypes(input.get(i), candidateTypes.get(i))) {
+                    matches = false;
+                    break;
+                }
+            }
+            if (matches)
+                return true;
+        }
+
+        return false;
+    }
+
+    private FunctionSignature selectFuncOverloading(String name, List<FunctionParameter> parameters) {
+        return selectFuncOverloading(name, parameters.stream().map(FunctionParameter::getType).toList(), null);
+    }
+
+    private FunctionSignature selectFuncOverloading(String name, List<Type> parameters, Void unused) {
+        List<FunctionSignature> candidates = stack.getCandidateFunctions(name);
+        if (candidates.isEmpty())
+            return null;
+
+        for (FunctionSignature candidate : candidates) {
+            List<Type> types = candidate.parameters().stream().map(FunctionParameter::getType).toList();
+            if (types.size() != parameters.size())
+                continue;
+            boolean matches = true;
+            for (int i = 0; i < types.size(); i++) {
+                if (!canConvert(parameters.get(i), types.get(i))) {
+                    matches = false;
+                    break;
+                }
+            }
+            if (matches)
+                return candidate;
+        }
+
+        return null;
     }
 }

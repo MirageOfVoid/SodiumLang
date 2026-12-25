@@ -26,14 +26,12 @@ public class ArrayValue implements Value {
     private final int size;
     protected final Value[] values;
 
-    public ArrayValue(ArrayType arrayType, int size, Value defualtValue) {
+    public ArrayValue(ArrayType arrayType, int size, Value defaultValue) {
         this.type = arrayType;
         this.size = size;
         this.values = new Value[size];
         if (size != 0) {
-            if (defualtValue == null)
-                throw new RuntimeException("Cannot create ");
-            Arrays.fill(values, defualtValue);
+            Arrays.fill(values, defaultValue);
         }
     }
 
@@ -45,6 +43,8 @@ public class ArrayValue implements Value {
             defaultValue = new ArrayValue(a, 0);
         else
             defaultValue = DEFAULT_VALUES.get(arrayType.getElementType());
+        if (defaultValue == null)
+            throw new RuntimeException("Cannot create array value with default null value type " + arrayType);
         this(arrayType, size, defaultValue);
     }
 
@@ -92,6 +92,13 @@ public class ArrayValue implements Value {
 
     @Override
     public String toString() {
-        return type().typeName() + "@" + Integer.toHexString(hashCode());
+        if (this.type == ArrayType.STR) {
+            StringBuilder builder = new StringBuilder();
+            for (Value v : values)
+                builder.append(v);
+            return builder.toString();
+        }
+//        return type().typeName() + "@" + Integer.toHexString(hashCode());
+        return Arrays.deepToString(values);
     }
 }

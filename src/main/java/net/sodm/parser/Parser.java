@@ -90,10 +90,7 @@ public class Parser {
             String param = consume(ID).getValue();
             consume(COLON);
             TypeId typeId = parseType();
-            if (typeId instanceof TypeId.PrimitiveId primitiveId && primitiveId.getTokenType() == VOID)
-                throw new ParsingError("Cannot declare variable with type void");
-            boolean noneable = match(QUESTION);
-            params.add(new FunctionParameterHeader(param, typeId, noneable, constant));
+            params.add(new FunctionParameterHeader(param, typeId, constant));
             if (peek().getType() != CLOSE_PAREN)
                 consume(COMMA);
         }

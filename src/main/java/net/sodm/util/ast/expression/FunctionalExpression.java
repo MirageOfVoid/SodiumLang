@@ -1,15 +1,13 @@
 package net.sodm.util.ast.expression;
 
-import net.sodm.lib.function.FunctionParameter;
+import net.sodm.lib.function.FunctionSignature;
 import net.sodm.util.MetadataContainer;
-import net.sodm.util.Pair;
-import net.sodm.util.Triple;
 import net.sodm.util.ast.AstNode;
 import net.sodm.util.ast.AstVisitor;
 
 import java.util.List;
 
-public class FunctionalExpression extends MetadataContainer<Triple<List<FunctionParameter>, String, Boolean>> implements AstNode {
+public class FunctionalExpression extends MetadataContainer<FunctionSignature> implements AstNode {
     private final String name;
     private final List<AstNode> arguments;
 
