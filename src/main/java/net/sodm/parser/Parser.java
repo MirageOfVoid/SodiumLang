@@ -399,10 +399,19 @@ public class Parser {
         return expr;
     }
 
+    private AstNode noneCoalescing() {
+        AstNode expr = logOr();
+        if (match(D_QUESTION)) {
+            AstNode expr1 = noneCoalescing();
+            return new DoubleQuestOperatorExpression(expr, expr1);
+        }
+        return expr;
+    }
+
     private AstNode ternary() {
-        AstNode expr1 = logOr();
+        AstNode expr1 = noneCoalescing();
         if (match(IF)) {
-            AstNode condition = logOr();
+            AstNode condition = noneCoalescing();
             consume(ELSE);
             AstNode expr2 = ternary();
             return new TernaryExpression(expr1, expr2, condition);

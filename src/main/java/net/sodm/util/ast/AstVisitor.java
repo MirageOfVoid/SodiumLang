@@ -17,6 +17,7 @@ public interface AstVisitor<T> {
     T visit(FunctionRefExpression node);
     T visit(ParsedArrayExpression node);
     T visit(DoubleBangOperatorExpression node);
+    T visit(DoubleQuestOperatorExpression node);
 
     T visit(FileStatement node);
     T visit(BlockStatement node);

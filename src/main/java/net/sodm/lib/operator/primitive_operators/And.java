@@ -7,6 +7,8 @@ import net.sodm.util.type.Type;
 import net.sodm.util.value.Value;
 import net.sodm.util.value.primitives.BoolValue;
 
+import java.util.function.Supplier;
+
 public class And implements Operator {
     @Override
     public OperatorType getType() {

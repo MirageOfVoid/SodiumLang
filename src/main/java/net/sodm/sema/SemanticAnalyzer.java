@@ -504,9 +504,29 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
     @Override
     public Type visit(DoubleBangOperatorExpression node) {
         Type type = node.getValue().accept(this);
+        if (type == PrimitiveType.VOID)
+            throw new SemanticError("%s not allowed here", type).at(node);
         if (type == PrimitiveType.NONE)
             throw new SemanticError("Cannot apply value for unary operator '!!': value is always none");
-        return type instanceof Noneable n ? n.getInner() : type;
+        return unboxNoneable(type);
+    }
+
+    @Override
+    public Type visit(DoubleQuestOperatorExpression node) {
+        Type left = node.getLeft().accept(this);
+        Type right = node.getRight().accept(this);
+
+        if (left == PrimitiveType.VOID || right == PrimitiveType.VOID)
+            throw new SemanticError("%s not allowed here", PrimitiveType.VOID).at(node);
+
+        // fixme
+
+        if (canConvert(right, left))
+            return left;
+        if (canConvert(left, right))
+            return right;
+
+        throw new SemanticError("Incompatible types: %s cannot be converted to %s", right, left).at(node);
     }
 
 //    private void visitFuncRef0(FunctionRefExpression node, Type funcType) {
@@ -527,6 +547,10 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
 //
 //    }
 
+    private Type unboxNoneable(Type type) {
+        return type instanceof Noneable n ? n.getInner() : type;
+    }
+
     private Type parseType(TypeId typeId) {
         return switch (typeId) {
             case null -> null;
@@ -539,6 +563,9 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
     }
 
     private Type parseNoneable(TypeId.NoneableId noneableId) {
+        Type inner = parseType(noneableId.getInner());
+        if (inner instanceof Noneable n)
+            throw new SemanticError("Cannot use <%s??> type", n.getInner());
         return new Noneable(parseType(noneableId.getInner()));
     }
 

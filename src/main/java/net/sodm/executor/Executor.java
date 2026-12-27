@@ -19,7 +19,6 @@ import java.util.Map;
 
 public class Executor implements AstVisitor<Value> {
     private final Map<String, Value> variables = new HashMap<>();
-    private final Map<String, FunctionBody> functions = new HashMap<>();
 
     public static void execute(AstNode node) {
         node.accept(new Executor());
@@ -53,7 +52,8 @@ public class Executor implements AstVisitor<Value> {
 
     @Override
     public Value visit(IdentifierExpression node) {
-        return variables.get(node.getName());
+//        return variables.get(node.getName());
+        return variables.get(node.getName()).copy();
     }
 
     @Override
@@ -98,7 +98,7 @@ public class Executor implements AstVisitor<Value> {
     @Override
     public Value visit(VarAssignmentStatement node) {
         Value value = node.getNewValue().accept(this);
-        variables.put(node.getName(), value);
+        variables.put(node.getName(), node.getNewValue().accept(this));
         return value;
     }
 
@@ -138,7 +138,6 @@ public class Executor implements AstVisitor<Value> {
 
     @Override
     public Value visit(ForLoopStatement node) {
-        Value old = variables.get(node.getCounter().getName());
         node.getCounter().accept(this);
         while (true) {
             Value condition = node.getCondition().accept(this);
@@ -152,10 +151,7 @@ public class Executor implements AstVisitor<Value> {
             } catch (BreakStatement _) { break; } catch (ContinueStatement _) { }
             node.getIterationEnd().accept(this);
         }
-        if (old != null)
-            variables.put(node.getCounter().getName(), old);
-        else
-            variables.remove(node.getCounter().getName());
+        variables.remove(node.getCounter().getName());
         return VoidValue.INSTANCE;
     }
 
@@ -202,7 +198,6 @@ public class Executor implements AstVisitor<Value> {
     @Override
     public Value visit(ForeachLoopStatement node) {
         Value array = node.getArray().accept(this);
-        Value old = variables.get(node.getIterator());
         if (!(array instanceof ArrayValue arrayValue))
             throw new ExecutionError("Array required, %s found".formatted(array.type()));
         for (int i = 0; i < arrayValue.size(); i++) {
@@ -211,10 +206,7 @@ public class Executor implements AstVisitor<Value> {
                 node.getIteration().accept(this);
             } catch (BreakStatement _) { break; } catch (ContinueStatement _) {}
         }
-        if (old != null)
-            variables.put(node.getIterator(), old);
-        else
-            variables.remove(node.getIterator());
+        variables.remove(node.getIterator());
         return VoidValue.INSTANCE;
     }
 
@@ -229,6 +221,9 @@ public class Executor implements AstVisitor<Value> {
 
         if (array instanceof ArrayValue arrayValue) {
             arrayValue.set(intValue.get(), value);
+            if (node.getArray() instanceof IdentifierExpression id) {
+                variables.put(id.getName(), arrayValue);
+            }
             return value;
         }
         throw new ExecutionError("Array required, %s found".formatted(array));
@@ -236,7 +231,6 @@ public class Executor implements AstVisitor<Value> {
 
     @Override
     public Value visit(FunctionDeclarationStatement node) {
-        functions.put(node.getData(), new FunctionBody(node.getBody()));
         return VoidValue.INSTANCE;
     }
 
@@ -319,6 +313,14 @@ public class Executor implements AstVisitor<Value> {
         if (value instanceof NoneValue)
             throw new ExecutionError("Unary operator '!!': none found");
         return value;
+    }
+
+    @Override
+    public Value visit(DoubleQuestOperatorExpression node) {
+        Value left = node.getLeft().accept(this);
+        if (left.type() instanceof NoneValue)
+            return node.getRight().accept(this);
+        return left;
     }
 
     @Override

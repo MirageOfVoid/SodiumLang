@@ -118,6 +118,11 @@ public abstract sealed class TypeId permits TypeId.PrimitiveId, TypeId.ClassId, 
         public String id() {
             return id;
         }
+
+        @Override
+        public String toString() {
+            return id();
+        }
     }
 
     public static final class NoneableId extends TypeId {

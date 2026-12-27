@@ -98,7 +98,15 @@ public class ArrayValue implements Value {
                 builder.append(v);
             return builder.toString();
         }
-//        return type().typeName() + "@" + Integer.toHexString(hashCode());
         return Arrays.deepToString(values);
+    }
+
+    @Override
+    public Value copy() {
+        ArrayValue value = new ArrayValue(type, size);
+        for (int i = 0; i < size; i++) {
+            value.set(i, this.values[i].copy());
+        }
+        return value;
     }
 }
