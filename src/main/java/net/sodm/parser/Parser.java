@@ -508,7 +508,7 @@ public class Parser {
             return new TypeId.PrimitiveId(VOID);
 
         TypeId base = switch (token.getType()) {
-            case INT, FLOAT, BOOL, CHAR -> new TypeId.PrimitiveId(token.getType());
+            case INT, FLOAT, BOOL, CHAR, STR -> new TypeId.PrimitiveId(token.getType());
             case ID -> parseIdType(token);
             case FUNCTION -> parseFuncType();
             default -> throw new ParsingError("Illegal token '%s' at line %s pos %s".formatted(token.getType(), token.getLine(), token.getPos()));

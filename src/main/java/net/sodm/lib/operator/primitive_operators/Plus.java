@@ -30,6 +30,6 @@ public class Plus implements Operator {
     public boolean applies(Type left, Type right) {
         return (left == PrimitiveType.INT && right == PrimitiveType.INT)
                 || (left == PrimitiveType.FLOAT && right == PrimitiveType.FLOAT)
-                || (left == ArrayType.STR || right == ArrayType.STR);
+                || (left == PrimitiveType.STR || right == PrimitiveType.STR);
     }
 }

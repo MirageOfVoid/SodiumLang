@@ -62,6 +62,7 @@ public enum TokenType {
     FLOAT("float", Tag.KEYWORD),
     BOOL("bool", Tag.KEYWORD),
     CHAR("char", Tag.KEYWORD),
+    STR("str", Tag.KEYWORD),
     VOID("void", Tag.KEYWORD),
     IF("if", Tag.KEYWORD),
     ELSE("else", Tag.KEYWORD),

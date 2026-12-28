@@ -8,9 +8,9 @@ public enum PrimitiveType implements Type {
     FLOAT("float"),
     BOOL("bool"),
     CHAR("char"),
+    STR("str"),
 
-    FUNCTION_REF("function-ref")
-    ;
+    FUNCTION_REF("function-ref");
 
     private final String typeName;
 

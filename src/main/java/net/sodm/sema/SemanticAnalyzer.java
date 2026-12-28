@@ -14,7 +14,6 @@ import net.sodm.util.ast.statement.GetTypeNameExpression;
 import net.sodm.util.ast.expression.*;
 import net.sodm.util.ast.statement.*;
 import net.sodm.util.type.*;
-import net.sodm.util.value.primitives.NoneValue;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -80,11 +79,11 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
             throw new SemanticError("Bad operand types for binary operator '%s': left: %s, right: %s",
                     node.getOperatorType(), left, right).at(node);
         }
-        if ((left == ArrayType.STR || right == ArrayType.STR) && node.getOperatorType() == OperatorType.PLUS) {
+        if ((left == PrimitiveType.STR || right == PrimitiveType.STR) && node.getOperatorType() == OperatorType.PLUS) {
             Operator operator = PrimitiveTypeOperators.PLUS;
             if (operator.applies(left, right)) {
                 node.setData(operator);
-                return ArrayType.STR;
+                return PrimitiveType.STR;
             }
             throw new SemanticError("Bad operand types for binary operator '%s': left: %s, right: %s",
                     node.getOperatorType(), left, right).at(node);
@@ -125,7 +124,7 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
     @Override
     public Type visit(GetTypeNameExpression node) {
         node.setData(node.getExpr().accept(this));
-        return ArrayType.STR;
+        return PrimitiveType.STR;
     }
 
     @Override
@@ -326,7 +325,7 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
     @Override
     public Type visit(ForeachLoopStatement node) {
         if (stack.hasVariable(node.getIterator()))
-            throw new SemanticError("Variable " + node.getIterator() + " already exists");
+            throw new SemanticError("Variable " + node.getIterator() + " already exists").at(node);
         Type type = node.getArray().accept(this);
         if (type instanceof Noneable noneable)
             type = noneable.getInner();
@@ -582,6 +581,7 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
             case FLOAT -> PrimitiveType.FLOAT;
             case BOOL -> PrimitiveType.BOOL;
             case CHAR -> PrimitiveType.CHAR;
+            case STR -> PrimitiveType.STR;
             case VOID -> PrimitiveType.VOID;
             default -> throw new SemanticError("Illegal token '%s'", primitiveId.getTokenType());
         };

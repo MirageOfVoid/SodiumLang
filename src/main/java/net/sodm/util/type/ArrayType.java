@@ -12,8 +12,6 @@ public class ArrayType implements Type {
         return ARRAY_TYPES.computeIfAbsent(elementType, ArrayType::new);
     }
 
-    public static final ArrayType STR = of(PrimitiveType.CHAR);
-
     private ArrayType(Type elementType) {
         this.elementType = elementType;
     }

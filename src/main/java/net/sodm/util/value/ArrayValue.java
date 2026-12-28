@@ -48,12 +48,6 @@ public class ArrayValue implements Value {
         this(arrayType, size, defaultValue);
     }
 
-    protected ArrayValue(String s) {
-        this.type = ArrayType.STR;
-        this.size = s.length();
-        this.values = s.chars().mapToObj(ch -> (char) ch).map(CharValue::new).toArray(Value[]::new);
-    }
-
     public int size() {
         return size;
     }
@@ -92,13 +86,14 @@ public class ArrayValue implements Value {
 
     @Override
     public String toString() {
-        if (this.type == ArrayType.STR) {
-            StringBuilder builder = new StringBuilder();
-            for (Value v : values)
-                builder.append(v);
-            return builder.toString();
-        }
-        return Arrays.deepToString(values);
+//        if (this.type == ArrayType.STR) {
+//            StringBuilder builder = new StringBuilder();
+//            for (Value v : values)
+//                builder.append(v);
+//            return builder.toString();
+//        }
+//        return Arrays.deepToString(values);
+        return type.typeName() + "@" + Integer.toHexString(hashCode());
     }
 
     @Override

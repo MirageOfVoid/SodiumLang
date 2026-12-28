@@ -3,6 +3,7 @@ package net.sodm.util.ast.expression;
 import net.sodm.util.ast.AstNode;
 import net.sodm.util.ast.AstVisitor;
 import net.sodm.util.type.ArrayType;
+import net.sodm.util.type.PrimitiveType;
 import net.sodm.util.value.Value;
 
 public class ValueExpression implements AstNode {
@@ -24,7 +25,7 @@ public class ValueExpression implements AstNode {
 
     @Override
     public String toString() {
-        if (value.type() == ArrayType.STR)
+        if (value.type() == PrimitiveType.STR)
             return "\"" + value + "\"";
         return value.toString();
     }
