@@ -518,14 +518,25 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
         if (left == PrimitiveType.VOID || right == PrimitiveType.VOID)
             throw new SemanticError("%s not allowed here", PrimitiveType.VOID).at(node);
 
-        // fixme
-
-        if (canConvert(right, left))
-            return left;
-        if (canConvert(left, right))
+        if (left == PrimitiveType.NONE)
             return right;
 
-        throw new SemanticError("Incompatible types: %s cannot be converted to %s", right, left).at(node);
+        if (left instanceof Noneable nl) {
+            if (right instanceof Noneable nr) {
+                if (!canConvert(nl.getInner(), nr.getInner()))
+                    throw new SemanticError("Incompatible types: %s cannot be converted to %s", nl, nr).at(node);
+                return nr;
+            }
+            if (right == PrimitiveType.NONE)
+                return left;
+            return right;
+        }
+
+        if (!canConvert(right, left))
+            throw new SemanticError("Incompatible types: %s cannot be converted to %s", right, left).at(node);
+
+        return left;
+
     }
 
 //    private void visitFuncRef0(FunctionRefExpression node, Type funcType) {

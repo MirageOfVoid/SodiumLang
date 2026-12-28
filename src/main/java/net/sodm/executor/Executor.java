@@ -45,9 +45,7 @@ public class Executor implements AstVisitor<Value> {
     @Override
     public Value visit(TernaryExpression node) {
         BoolValue condition = (BoolValue) node.getCondition().accept(this);
-        Value value1 = node.getExpr1().accept(this);
-        Value value2 = node.getExpr2().accept(this);
-        return condition.get() ? value1 : value2;
+        return condition.get() ? node.getExpr1().accept(this) : node.getExpr2().accept(this);
     }
 
     @Override
@@ -318,7 +316,7 @@ public class Executor implements AstVisitor<Value> {
     @Override
     public Value visit(DoubleQuestOperatorExpression node) {
         Value left = node.getLeft().accept(this);
-        if (left.type() instanceof NoneValue)
+        if (left instanceof NoneValue)
             return node.getRight().accept(this);
         return left;
     }
