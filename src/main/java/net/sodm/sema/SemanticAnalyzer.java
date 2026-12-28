@@ -14,6 +14,7 @@ import net.sodm.util.ast.statement.GetTypeNameExpression;
 import net.sodm.util.ast.expression.*;
 import net.sodm.util.ast.statement.*;
 import net.sodm.util.type.*;
+import net.sodm.util.type.Iterable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -128,12 +129,12 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
     }
 
     @Override
-    public Type visit(GetArraySizeExpression node) {
+    public Type visit(GetSizeExpression node) {
         Type type = node.getExpr().accept(this);
         if (type instanceof Noneable noneable)
             type = noneable.getInner();
-        if (!(type instanceof ArrayType))
-            throw new SemanticError("Incompatible types: %s cannot be converted to array", type).at(node);
+        if (!(type instanceof Iterable))
+            throw new SemanticError("Iterable value required, found %s", type).at(node);
 
         return PrimitiveType.INT;
     }
@@ -329,11 +330,11 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
         Type type = node.getArray().accept(this);
         if (type instanceof Noneable noneable)
             type = noneable.getInner();
-        if (!(type instanceof ArrayType arrayType))
-            throw new SemanticError("Array required, %s found", type).at(node);
+        if (!(type instanceof Iterable iterable))
+            throw new SemanticError("Iterable value required, %s found", type).at(node);
 
         this.stack.push();
-        this.stack.addVariable(new VariableHeader(node.getIterator(), arrayType.getElementType(), false));
+        this.stack.addVariable(new VariableHeader(node.getIterator(), iterable.getElementType(), false));
 
         loopDepth++;
         node.getIteration().accept(this);
@@ -492,12 +493,40 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
             throw new SemanticError("%s not allowed here:", PrimitiveType.VOID).at(node);
         for (int i = 1; i < node.getValues().size(); i++) {
             Type elementType = node.getValues().get(i).accept(this);
-            if (!elementType.equals(type))
+            if (!canConvert(elementType, type))
                 throw new SemanticError("Incompatible types: %s cannot be converted to %s:", elementType, type).at(node);
         }
         ArrayType arrayType = ArrayType.of(type);
         node.setData(arrayType);
         return arrayType;
+    }
+
+    @Override
+    public Type visit(ParsedTupleExpression node) {
+        Type type = node.getValues().getFirst().accept(this);
+        if (type == PrimitiveType.VOID)
+            throw new SemanticError("%s not allowed here").at(node);
+        for (int i = 1; i < node.getValues().size(); i++) {
+            Type elementType = node.getValues().get(i).accept(this);
+            if (!canConvert(elementType, type))
+                throw new SemanticError("Incompatible types: %s cannot be converted to %s", elementType, type).at(node);
+        }
+        TupleType tupleType = TupleType.of(type);
+        node.setData(tupleType);
+        return tupleType;
+    }
+
+    @Override
+    public Type visit(TupleElementExpression node) {
+        Type type = node.getTuple().accept(this);
+        if (type instanceof Noneable n)
+            type = n.getInner();
+        if (!(type instanceof TupleType tupleType))
+            throw new SemanticError("Tuple expected, %s found", type).at(node);
+        Type indexType = node.getIndex().accept(this);
+        if (!canConvert(indexType, PrimitiveType.INT))
+            throw new SemanticError("Incompatible types: %s cannot be converted to %s", indexType, PrimitiveType.INT).at(node);
+        return tupleType.getElementType();
     }
 
     @Override
@@ -539,6 +568,17 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
 
     }
 
+    @Override
+    public Type visit(RangedTupleExpression node) {
+        Type min = node.getMin().accept(this);
+        if (!(canConvert(min, PrimitiveType.INT)))
+            throw new SemanticError("Incompatible types: %s cannot be converted to %s", min, PrimitiveType.INT).at(node);
+        Type max = node.getMax().accept(this);
+        if (!(canConvert(max, PrimitiveType.INT)))
+            throw new SemanticError("Incompatible types: %s cannot be converted to %s", max, PrimitiveType.INT).at(node);
+        return TupleType.of(PrimitiveType.INT);
+    }
+
 //    private void visitFuncRef0(FunctionRefExpression node, Type funcType) {
 //        if (!(funcType instanceof FunctionType functionType))
 //            throw new SemanticError("Function reference required, %s found", funcType);
@@ -567,9 +607,14 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
             case TypeId.PrimitiveId primitiveId -> parsePrimitive(primitiveId);
             case TypeId.ClassId classId -> parseClass(classId);
             case TypeId.ArrayId arrayId -> parseArray(arrayId);
+            case TypeId.TupleId tupleId -> parseTuple(tupleId);
             case TypeId.FunctionTypeId functionTypeId -> parseFuncType(functionTypeId);
             case TypeId.NoneableId noneableId -> parseNoneable(noneableId);
         };
+    }
+
+    private Type parseTuple(TypeId.TupleId tupleId) {
+        return TupleType.of(parseType(tupleId.getElementType()));
     }
 
     private Type parseNoneable(TypeId.NoneableId noneableId) {

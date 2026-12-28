@@ -10,14 +10,17 @@ public interface AstVisitor<T> {
     T visit(TernaryExpression node);
     T visit(IdentifierExpression node);
     T visit(GetTypeNameExpression node);
-    T visit(GetArraySizeExpression node);
+    T visit(GetSizeExpression node);
     T visit(ArrayElementExpression node);
     T visit(NewArrayExpression node);
     T visit(CastedExpression node);
     T visit(FunctionRefExpression node);
     T visit(ParsedArrayExpression node);
+    T visit(ParsedTupleExpression node);
+    T visit(TupleElementExpression node);
     T visit(DoubleBangOperatorExpression node);
     T visit(DoubleQuestOperatorExpression node);
+    T visit(RangedTupleExpression node);
 
     T visit(FileStatement node);
     T visit(BlockStatement node);

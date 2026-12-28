@@ -3,7 +3,7 @@ package net.sodm.util.type;
 import java.util.HashMap;
 import java.util.Map;
 
-public class ArrayType implements Type {
+public class ArrayType implements Iterable {
     private final Type elementType;
 
     private static final Map<Type, ArrayType> ARRAY_TYPES = new HashMap<>();

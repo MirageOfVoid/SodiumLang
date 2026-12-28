@@ -13,11 +13,13 @@ public class Lexer {
     }
 
     private final List<String> input;
+    private final List<Token> tokens;
     private int line = 0;
     private int pos = 0;
 
     public Lexer(List<String> input) {
         this.input = input;
+        this.tokens = new ArrayList<>();
     }
 
     private Token tokenizeOperator() {
@@ -71,8 +73,15 @@ public class Lexer {
         int p = pos;
 
         while (Character.isDigit(current = peek()) || current == '.' || current == 'f') {
-            if (current == '.' && buffer.indexOf(".") != -1) {
-                throw new TokenizingError("Illegal float format: '" + buffer + ".' at line " + (line + 1) + " pos " + (p + 1));
+            if (current == '.') {
+                if (buffer.indexOf(".") != -1)
+                    throw new TokenizingError("Illegal float format: '" + buffer + ".' at line " + (line + 1) + " pos " + (p + 1));
+                if (peek(1) == '.') {
+                    tokens.add(new Token(line, p, buffer.toString(), TokenType.INT_LIT));
+                    pos += 2;
+                    tokens.add(new Token(line, pos, TokenType.RANGE));
+                    return nextToken();
+                }
             }
             buffer.append(current);
             pos++;
@@ -150,7 +159,6 @@ public class Lexer {
             return tokenizeOperator();
     }
     public List<Token> tokenize() {
-        List<Token> tokens = new ArrayList<>();
         Token token;
 
         do {

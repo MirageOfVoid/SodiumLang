@@ -11,7 +11,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 
-public class ArrayValue implements Value {
+public class ArrayValue implements IterableValue {
     private static final Map<Type, Value> DEFAULT_VALUES;
 
     static {

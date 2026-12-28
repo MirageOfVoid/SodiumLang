@@ -237,8 +237,9 @@ public class Parser {
     private static final Set<TokenType> ASSIGN_OPERATORS = Set.of(ASSIGN, PLUS_EQ, MINUS_EQ, MUL_EQ, DIV_EQ, MOD_EQ);
     private AstNode primary() {
 //        Token next = next();
-        if (match(INT_LIT))
+        if (match(INT_LIT)) {
             return new ValueExpression(IntValue.of(Integer.parseInt(previous().getValue())));
+        }
         if (match(FLOAT_LIT))
             return new ValueExpression(new FloatValue(Float.parseFloat(previous().getValue())));
         if (match(TRUE))
@@ -253,6 +254,13 @@ public class Parser {
             return new ValueExpression(NoneValue.INSTANCE);
         if (match(OPEN_PAREN)) {
             AstNode expr = expression();
+            if (peek().getType() == COMMA) {
+                List<AstNode> values = new ArrayList<>();
+                values.add(expr);
+                while (match(COMMA)) values.add(expression());
+                consume(CLOSE_PAREN);
+                return new ParsedTupleExpression(values);
+            }
             consume(CLOSE_PAREN, tok -> "Cannot find closing paren at line " + tok.getLine());
             return expr;
         }
@@ -276,11 +284,11 @@ public class Parser {
             consume(CLOSE_PAREN);
             return new GetTypeNameExpression(expr);
         }
-        if (match(ARRAYSIZE)) {
+        if (match(SIZE)) {
             consume(OPEN_PAREN);
             AstNode expr = expression();
             consume(CLOSE_PAREN);
-            return new GetArraySizeExpression(expr);
+            return new GetSizeExpression(expr);
         }
 
         Token current = peek();
@@ -303,7 +311,8 @@ public class Parser {
                     expr = new FunctionalExpression(identifier.getName(), arguments);
                     // fixme
                 } else throw new ParsingError("Function name required, found: \n" + expr);
-            } else if (match(OPEN_BRACE)) {
+            }
+            else if (match(OPEN_BRACE)) {
                 AstNode index = expression();
                 consume(CLOSE_BRACE);
                 if (match(ASSIGN)) {
@@ -311,9 +320,17 @@ public class Parser {
                     return new ArrayIndexAssignmentStatement(expr, index, value);
                 }
                 expr = new ArrayElementExpression(expr, index);
-            } else if (match(D_BANG)) {
+            }
+            else if (match(DOT)) {
+                consume(OPEN_PAREN);
+                AstNode index = expression();
+                consume(CLOSE_PAREN);
+                expr = new TupleElementExpression(expr, index);
+            }
+            else if (match(D_BANG)) {
                 expr = new DoubleBangOperatorExpression(expr);
-            } else break;
+            }
+            else break;
         }
 
         return expr;
@@ -327,15 +344,23 @@ public class Parser {
         return primaryPostfix();
     }
 
-    private AstNode multipl() {
+    private AstNode range() {
         AstNode expr = unary();
+        if (match(RANGE)) {
+            return new RangedTupleExpression(expr, unary());
+        }
+        return expr;
+    }
+
+    private AstNode multipl() {
+        AstNode expr = range();
         while (true) {
             if (match(MUL))
-                expr = new BinaryExpression(expr, unary(), OperatorType.MUL);
+                expr = new BinaryExpression(expr, range(), OperatorType.MUL);
             else if (match(DIV))
-                expr = new BinaryExpression(expr, unary(), OperatorType.DIV);
+                expr = new BinaryExpression(expr, range(), OperatorType.DIV);
             else if (match(MOD))
-                expr = new BinaryExpression(expr, unary(), OperatorType.MOD);
+                expr = new BinaryExpression(expr, range(), OperatorType.MOD);
             else break;
         }
         return expr;
@@ -515,12 +540,18 @@ public class Parser {
         };
 
         while (true) {
-            if (match(QUESTION))
+            if (match(QUESTION)) {
                 base = new TypeId.NoneableId(base);
+            }
             else if (match(OPEN_BRACE)) {
                 consume(CLOSE_BRACE);
                 base = new TypeId.ArrayId(base);
-            } else break;
+            }
+            else if (match(OPEN_PAREN)) {
+                consume(CLOSE_PAREN);
+                base = new TypeId.TupleId(base);
+            }
+            else break;
         }
 
         return base;

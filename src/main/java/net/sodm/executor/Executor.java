@@ -1,6 +1,5 @@
 package net.sodm.executor;
 
-import net.sodm.lib.function.FunctionBody;
 import net.sodm.lib.function.FunctionParameter;
 import net.sodm.util.ast.AstNode;
 import net.sodm.util.ast.AstVisitor;
@@ -8,7 +7,10 @@ import net.sodm.util.ast.statement.GetTypeNameExpression;
 import net.sodm.util.ast.expression.*;
 import net.sodm.util.ast.statement.*;
 import net.sodm.util.type.PrimitiveType;
+import net.sodm.util.type.TupleType;
 import net.sodm.util.value.ArrayValue;
+import net.sodm.util.value.IterableValue;
+import net.sodm.util.value.TupleValue;
 import net.sodm.util.value.Value;
 import net.sodm.util.value.primitives.*;
 
@@ -196,10 +198,10 @@ public class Executor implements AstVisitor<Value> {
     @Override
     public Value visit(ForeachLoopStatement node) {
         Value array = node.getArray().accept(this);
-        if (!(array instanceof ArrayValue arrayValue))
-            throw new ExecutionError("Array required, %s found".formatted(array.type()));
-        for (int i = 0; i < arrayValue.size(); i++) {
-            variables.put(node.getIterator(), arrayValue.get(i));
+        if (!(array instanceof IterableValue iterableValue))
+            throw new ExecutionError("Iterable value required, %s found".formatted(array.type()));
+        for (int i = 0; i < iterableValue.size(); i++) {
+            variables.put(node.getIterator(), iterableValue.get(i));
             try {
                 node.getIteration().accept(this);
             } catch (BreakStatement _) { break; } catch (ContinueStatement _) {}
@@ -306,6 +308,27 @@ public class Executor implements AstVisitor<Value> {
     }
 
     @Override
+    public Value visit(ParsedTupleExpression node) {
+        Value[] values = new Value[node.getValues().size()];
+        for (int i = 0; i < values.length; i++) {
+            values[i] = node.getValues().get(i).accept(this);
+        }
+        return new TupleValue(node.getData(), values);
+    }
+
+    @Override
+    public Value visit(TupleElementExpression node) {
+        Value value = node.getTuple().accept(this);
+        Value index = node.getIndex().accept(this);
+        if (!(index instanceof IntValue intValue))
+            throw new ExecutionError("Incompatible types: %s cannot be converted to %s".formatted(index.type(), PrimitiveType.INT));
+        if (value instanceof TupleValue tupleValue) {
+            return tupleValue.get(intValue.get());
+        }
+        throw new ExecutionError("Array required, " + value.type() + " found");
+    }
+
+    @Override
     public Value visit(DoubleBangOperatorExpression node) {
         Value value = node.getValue().accept(this);
         if (value instanceof NoneValue)
@@ -322,11 +345,33 @@ public class Executor implements AstVisitor<Value> {
     }
 
     @Override
-    public Value visit(GetArraySizeExpression node) {
+    public Value visit(RangedTupleExpression node) {
+        Value min = node.getMin().accept(this);
+        if (!(min instanceof IntValue minValue))
+            throw new ExecutionError("Incompatible types: %s cannot be converted to %s".formatted(min.type(), PrimitiveType.INT));
+        Value max = node.getMax().accept(this);
+        if (!(max instanceof IntValue maxValue))
+            throw new ExecutionError("Incompatible types: %s cannot be converted to %s".formatted(max.type(), PrimitiveType.INT));
+
+        int minI = minValue.get();
+        int maxI = maxValue.get();
+
+        if (minI > maxI)
+            throw new ExecutionError("Cannot create tuple from " + minI + " to " + maxI);
+
+        Value[] values = new Value[maxI - minI + 1];
+        for (int i = minI; i <= maxI; i++) {
+            values[i - minI] = IntValue.of(i);
+        }
+        return new TupleValue(TupleType.of(PrimitiveType.INT), values);
+    }
+
+    @Override
+    public Value visit(GetSizeExpression node) {
         Value value = node.getExpr().accept(this);
-        if (value instanceof ArrayValue array)
-            return IntValue.of(array.size());
-        throw new ExecutionError("Incompatible types: %s cannot be converted to array".formatted(value.type()));
+        if (value instanceof IterableValue iterable)
+            return IntValue.of(iterable.size());
+        throw new ExecutionError("Iterable value found, %s found".formatted(value.type()));
     }
 
     @Override

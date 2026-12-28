@@ -3,10 +3,10 @@ package net.sodm.util.ast.expression;
 import net.sodm.util.ast.AstNode;
 import net.sodm.util.ast.AstVisitor;
 
-public class GetArraySizeExpression implements AstNode {
+public class GetSizeExpression implements AstNode {
     private final AstNode expr;
 
-    public GetArraySizeExpression(AstNode expr) {
+    public GetSizeExpression(AstNode expr) {
         this.expr = expr;
     }
 

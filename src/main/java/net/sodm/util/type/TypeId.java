@@ -4,7 +4,7 @@ import net.sodm.util.token.TokenType;
 
 import java.util.List;
 
-public abstract sealed class TypeId permits TypeId.PrimitiveId, TypeId.ClassId, TypeId.ArrayId, TypeId.FunctionTypeId, TypeId.NoneableId {
+public abstract sealed class TypeId permits TypeId.ArrayId, TypeId.ClassId, TypeId.FunctionTypeId, TypeId.NoneableId, TypeId.PrimitiveId, TypeId.TupleId {
     private TypeId() {}
 
     public static final class PrimitiveId extends TypeId {
@@ -83,6 +83,28 @@ public abstract sealed class TypeId permits TypeId.PrimitiveId, TypeId.ClassId, 
             for (int i = 1; i < dimensions; i++)
                 typeId = typeId.arrayOf();
             return typeId;
+        }
+    }
+
+    public static final class TupleId extends TypeId {
+        private final TypeId elementType;
+
+        public TupleId(TypeId elementType) {
+            this.elementType = elementType;
+        }
+
+        public TypeId getElementType() {
+            return elementType;
+        }
+
+        @Override
+        public String id() {
+            return elementType + "()";
+        }
+
+        @Override
+        public String toString() {
+            return id();
         }
     }
 

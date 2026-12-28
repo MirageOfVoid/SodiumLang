@@ -32,6 +32,7 @@ public enum TokenType {
     MOD_EQ("%=", Tag.OPERATOR),
     ASSIGN("=", Tag.OPERATOR),
     DOT(".", Tag.OPERATOR),
+    RANGE("..", Tag.OPERATOR),
     COMMA(",", Tag.OPERATOR),
     COLON(":", Tag.OPERATOR),
     FUNCTIONAL_OPERATOR("::", Tag.OPERATOR),
@@ -92,7 +93,7 @@ public enum TokenType {
     PRINT("print", Tag.KEYWORD),
     PRINTLN("println", Tag.KEYWORD),
     TYPENAME("typename", Tag.KEYWORD),
-    ARRAYSIZE("arraysize", Tag.KEYWORD),
+    SIZE("size", Tag.KEYWORD),
     TYPEDEF("typedef", Tag.KEYWORD)
     ;
 
