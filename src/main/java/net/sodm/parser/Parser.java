@@ -238,7 +238,7 @@ public class Parser {
     private AstNode primary() {
 //        Token next = next();
         if (match(INT_LIT)) {
-            return new ValueExpression(IntValue.of(Integer.parseInt(previous().getValue())));
+            return new ValueExpression(IntValue.of(Long.parseLong(previous().getValue())));
         }
         if (match(FLOAT_LIT))
             return new ValueExpression(new FloatValue(Float.parseFloat(previous().getValue())));

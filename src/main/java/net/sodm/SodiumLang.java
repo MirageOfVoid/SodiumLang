@@ -11,7 +11,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 
 public class SodiumLang {
-    private static final String BUILD_FILE_NAME = "sodm.build";
+    public static final String MODULE_DIRECTORY = "src/main/resources/";
 
     static void main(String[] args) {
         Timer timer = new Timer();
@@ -44,24 +44,9 @@ public class SodiumLang {
             return;
         }
 
-        Interpreter interpreter;
-        if (file.isDirectory()) {
-            String s = target + "/" + BUILD_FILE_NAME;
-            File buildFile = new File(s);
-            if (!buildFile.exists()) {
-                System.err.println("Cannot find file '" + s + "'");
-            }
-            BuildParser parser = new BuildParser(buildFile);
-            // todo
-            OptionSet ops = parser.parse();
-            interpreter = Interpreter.fromOps(ops);
-        } else {
-            interpreter = Interpreter.fromSingle(path);
-        }
-
         try {
-            interpreter.run();
-        } catch (Throwable throwable) {
+            Interpreter.run(path);
+        } catch (Exception throwable) {
             System.err.println(throwable.getClass().getName() + ": " + throwable.getMessage());
 //            throw new RuntimeException(throwable);
         }

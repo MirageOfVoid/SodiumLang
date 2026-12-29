@@ -26,6 +26,12 @@ public class Executor implements AstVisitor<Value> {
         node.accept(new Executor());
     }
 
+    public static void execute(List<FileStatement> files) {
+        Executor executor = new Executor();
+        for (FileStatement file : files)
+            file.accept(executor);
+    }
+
     @Override
     public Value visit(ValueExpression node) {
         return node.getValue();
@@ -220,7 +226,7 @@ public class Executor implements AstVisitor<Value> {
             throw new ExecutionError("Incompatible types: %s cannot be converted to %s".formatted(index.type(), PrimitiveType.INT));
 
         if (array instanceof ArrayValue arrayValue) {
-            arrayValue.set(intValue.get(), value);
+            arrayValue.set(Math.toIntExact(intValue.get()), value);
             if (node.getArray() instanceof IdentifierExpression id) {
                 variables.put(id.getName(), arrayValue);
             }
@@ -275,13 +281,13 @@ public class Executor implements AstVisitor<Value> {
         Value value = node.getSize().accept(this);
         if (!(value instanceof IntValue size))
             throw new ExecutionError("Incompatible types: %s cannot be converted to %s".formatted(value.type(), PrimitiveType.INT));
-        variables.put(node.getName(), new ArrayValue(node.getData(), size.get()));
+        variables.put(node.getName(), new ArrayValue(node.getData(), Math.toIntExact(size.get())));
         return VoidValue.INSTANCE;
     }
 
     @Override
     public Value visit(NewArrayExpression node) {
-        return new ArrayValue(node.getData(), ((IntValue) node.getSize().accept(this)).get());
+        return new ArrayValue(node.getData(), Math.toIntExact(((IntValue) node.getSize().accept(this)).get()));
     }
 
     @Override
@@ -323,7 +329,7 @@ public class Executor implements AstVisitor<Value> {
         if (!(index instanceof IntValue intValue))
             throw new ExecutionError("Incompatible types: %s cannot be converted to %s".formatted(index.type(), PrimitiveType.INT));
         if (value instanceof TupleValue tupleValue) {
-            return tupleValue.get(intValue.get());
+            return tupleValue.get(Math.toIntExact(intValue.get()));
         }
         throw new ExecutionError("Array required, " + value.type() + " found");
     }
@@ -353,8 +359,8 @@ public class Executor implements AstVisitor<Value> {
         if (!(max instanceof IntValue maxValue))
             throw new ExecutionError("Incompatible types: %s cannot be converted to %s".formatted(max.type(), PrimitiveType.INT));
 
-        int minI = minValue.get();
-        int maxI = maxValue.get();
+        int minI = Math.toIntExact(minValue.get());
+        int maxI = Math.toIntExact(maxValue.get());
 
         if (minI > maxI)
             throw new ExecutionError("Cannot create tuple from " + minI + " to " + maxI);
@@ -381,7 +387,7 @@ public class Executor implements AstVisitor<Value> {
         if (!(index instanceof IntValue intValue))
             throw new ExecutionError("Incompatible types: %s cannot be converted to %s".formatted(index.type(), PrimitiveType.INT));
         if (value instanceof ArrayValue arrayValue) {
-            return arrayValue.get(intValue.get());
+            return arrayValue.get(Math.toIntExact(intValue.get()));
         }
         throw new ExecutionError("Array required, " + value.type() + " found");
     }

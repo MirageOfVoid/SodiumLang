@@ -24,6 +24,12 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
         node.accept(new SemanticAnalyzer());
     }
 
+    public static void accept(List<FileStatement> files) {
+        SemanticAnalyzer semanticAnalyzer = new SemanticAnalyzer();
+        for (FileStatement file : files)
+            file.accept(semanticAnalyzer);
+    }
+
     private int loopDepth = 0;
 
     private final Stack stack = new Stack();

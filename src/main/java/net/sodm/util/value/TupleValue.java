@@ -3,6 +3,9 @@ package net.sodm.util.value;
 import net.sodm.util.type.TupleType;
 import net.sodm.util.type.Type;
 
+import java.util.Arrays;
+import java.util.Objects;
+
 public class TupleValue implements IterableValue {
 
     private final TupleType tupleType;
@@ -30,5 +33,16 @@ public class TupleValue implements IterableValue {
     @Override
     public String toString() {
         return tupleType.typeName() + "@" + Integer.toHexString(hashCode());
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (!(o instanceof TupleValue that)) return false;
+        return Objects.equals(tupleType, that.tupleType) && Objects.deepEquals(values, that.values);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(tupleType, Arrays.hashCode(values));
     }
 }

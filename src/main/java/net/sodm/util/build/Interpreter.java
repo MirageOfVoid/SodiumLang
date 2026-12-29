@@ -14,26 +14,15 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
-public interface Interpreter {
+public class Interpreter {
+    public static void run(Path path) throws Exception {
+        TokenType.upload();
+        PrimitiveTypeOperators.upload();
 
-    void run() throws IOException;
-
-    static Interpreter fromOps(OptionSet ops) {
-        return () -> {
-            throw new UnsupportedOperationException();
-        };
-    }
-
-    static Interpreter fromSingle(Path path) {
-        return () -> {
-            TokenType.upload();
-            PrimitiveTypeOperators.upload();
-
-            List<String> code = Files.readAllLines(path).stream().map(s -> s + '\n').toList();
-            List<Token> tokens = Lexer.tokenize(code);
-            AstNode program = Parser.parse(tokens);
-            SemanticAnalyzer.accept(program);
-            Executor.execute(program);
-        };
+        List<String> code = Files.readAllLines(path).stream().map(s -> s + '\n').toList();
+        List<Token> tokens = Lexer.tokenize(code);
+        AstNode program = Parser.parse(tokens);
+        SemanticAnalyzer.accept(program);
+        Executor.execute(program);
     }
 }

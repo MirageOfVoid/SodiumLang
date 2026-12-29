@@ -15,19 +15,19 @@ public class IntValue implements Value {
         }
     }
 
-    private final int value;
+    private final long value;
 
-    public static IntValue of(int i) {
+    public static IntValue of(long i) {
         if (i < 128 && i >= -128)
-            return cache[i + 128];
+            return cache[(int) (i + 128)];
         return new IntValue(i);
     }
 
-    private IntValue(int value) {
+    private IntValue(long value) {
         this.value = value;
     }
 
-    public int get() {
+    public long get() {
         return value;
     }
 
