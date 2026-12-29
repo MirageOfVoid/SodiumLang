@@ -611,7 +611,6 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
         return switch (typeId) {
             case null -> null;
             case TypeId.PrimitiveId primitiveId -> parsePrimitive(primitiveId);
-            case TypeId.ClassId classId -> parseClass(classId);
             case TypeId.ArrayId arrayId -> parseArray(arrayId);
             case TypeId.TupleId tupleId -> parseTuple(tupleId);
             case TypeId.FunctionTypeId functionTypeId -> parseFuncType(functionTypeId);
@@ -647,10 +646,6 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
             case VOID -> PrimitiveType.VOID;
             default -> throw new SemanticError("Illegal token '%s'", primitiveId.getTokenType());
         };
-    }
-
-    private Type parseClass(TypeId.ClassId classId) {
-        throw new SemanticError("Classes unsupported");
     }
 
     private Type parseArray(TypeId.ArrayId arrayId) {

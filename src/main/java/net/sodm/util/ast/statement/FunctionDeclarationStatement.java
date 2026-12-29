@@ -2,11 +2,8 @@ package net.sodm.util.ast.statement;
 
 import net.sodm.lib.function.FunctionParameterHeader;
 import net.sodm.util.MetadataContainer;
-import net.sodm.util.Pair;
-import net.sodm.util.Triple;
 import net.sodm.util.ast.AstNode;
 import net.sodm.util.ast.AstVisitor;
-import net.sodm.util.type.Type;
 import net.sodm.util.type.TypeId;
 
 import java.util.List;

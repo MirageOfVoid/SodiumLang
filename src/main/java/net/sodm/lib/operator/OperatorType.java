@@ -1,30 +1,27 @@
 package net.sodm.lib.operator;
 
 public enum OperatorType {
-    PLUS(2, "+", false),
-    MINUS(2, "-", false),
-    MUL(2, "*", false),
-    DIV(2, "/", false),
-    MOD(2, "%", false),
-    EQUAL(2, "==", true),
-    NOT_EQUAL(2, "!=", true),
-    LESS(2, "<", true),
-    LESS_EQUAL(2, "<=", true),
-    GREATER(2, ">", true),
-    GREATER_EQUAL(2, ">=", true),
-    AND(2, "or", true),
-    OR(2, "and", true),
+    PLUS("+", false),
+    MINUS("-", false),
+    MUL("*", false),
+    DIV("/", false),
+    MOD("%", false),
+    EQUAL("==", true),
+    NOT_EQUAL("!=", true),
+    LESS("<", true),
+    LESS_EQUAL("<=", true),
+    GREATER(">", true),
+    GREATER_EQUAL(">=", true),
+    AND("or", true),
+    OR("and", true),
 
-    NEGATE(1, "-", false),
-    NOT(1, "!", true),
-    CAST(1, "cast", false);
+    NEGATE("-", false),
+    NOT("!", true);
 
-    private final int operandsCount;
     private final String s;
     private final boolean logical;
 
-    OperatorType(int operandsCount, String s, boolean logical) {
-        this.operandsCount = operandsCount;
+    OperatorType(String s, boolean logical) {
         this.s = s;
         this.logical = logical;
     }
@@ -36,9 +33,5 @@ public enum OperatorType {
     @Override
     public String toString() {
         return s;
-    }
-
-    public int getOperandsCount() {
-        return operandsCount;
     }
 }

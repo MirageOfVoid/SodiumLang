@@ -1,4 +1,4 @@
-package net.sodm.util.build;
+package net.sodm.util;
 
 import net.sodm.executor.Executor;
 import net.sodm.lexer.Lexer;
@@ -9,7 +9,6 @@ import net.sodm.util.ast.AstNode;
 import net.sodm.util.token.Token;
 import net.sodm.util.token.TokenType;
 
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;

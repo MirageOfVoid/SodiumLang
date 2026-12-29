@@ -534,7 +534,6 @@ public class Parser {
 
         TypeId base = switch (token.getType()) {
             case INT, FLOAT, BOOL, CHAR, STR -> new TypeId.PrimitiveId(token.getType());
-            case ID -> parseIdType(token);
             case FUNCTION -> parseFuncType();
             default -> throw new ParsingError("Illegal token '%s' at line %s pos %s".formatted(token.getType(), token.getLine(), token.getPos()));
         };
@@ -555,18 +554,6 @@ public class Parser {
         }
 
         return base;
-    }
-
-    private TypeId parseIdType(Token startToken) {
-        if (match(LT)) {
-            List<TypeId> arguments = new ArrayList<>();
-            do {
-                arguments.add(parseType());
-            } while (match(COMMA));
-            consume(GT);
-            new TypeId.ClassId(startToken.getValue(), arguments);
-        }
-        return new TypeId.ClassId(startToken.getValue());
     }
 
     private TypeId parseFuncType() {

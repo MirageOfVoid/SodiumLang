@@ -1,18 +1,13 @@
 package net.sodm;
 
 import net.sodm.util.Timer;
-import net.sodm.util.build.BuildParser;
-import net.sodm.util.build.Interpreter;
-import net.sodm.util.build.OptionSet;
+import net.sodm.util.Interpreter;
 
 import java.io.File;
-import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Duration;
 
 public class SodiumLang {
-    public static final String MODULE_DIRECTORY = "src/main/resources/";
-
     static void main(String[] args) {
         Timer timer = new Timer();
         timer.start();
