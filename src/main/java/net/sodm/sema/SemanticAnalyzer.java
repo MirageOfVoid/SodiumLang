@@ -112,7 +112,14 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
         // todo: if type1.is_parent_of(type2) return type1;
         // todo: if type2.is_parent_of(type1) return type2;
 
-        if (type1 == type2)
+        if (type1 == PrimitiveType.NONE && type2 != PrimitiveType.NONE) {
+            return new Noneable(type2);
+        }
+        if (type2 == PrimitiveType.NONE && type1 != PrimitiveType.NONE) {
+            return new Noneable(type1);
+        }
+
+        if (canConvert(type2, type1))
             return type1;
 
         throw new SemanticError("Incompatible types: %s cannot be converted to %s", type1, type2).at(node);
