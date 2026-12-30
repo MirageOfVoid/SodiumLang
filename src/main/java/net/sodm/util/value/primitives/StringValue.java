@@ -2,9 +2,10 @@ package net.sodm.util.value.primitives;
 
 import net.sodm.util.type.PrimitiveType;
 import net.sodm.util.type.Type;
+import net.sodm.util.value.IterableValue;
 import net.sodm.util.value.Value;
 
-public class StringValue implements Value {
+public class StringValue implements IterableValue {
     private final String str;
 
     public StringValue(String value) {
@@ -30,5 +31,15 @@ public class StringValue implements Value {
     @Override
     public int hashCode() {
         return str.hashCode();
+    }
+
+    @Override
+    public int size() {
+        return str.length();
+    }
+
+    @Override
+    public Value get(int index) {
+        return new CharValue(str.charAt(index));
     }
 }

@@ -95,6 +95,10 @@ public enum TokenType {
     TYPENAME("typename", Tag.KEYWORD),
     SIZE("size", Tag.KEYWORD),
 //    TYPEDEF("typedef", Tag.KEYWORD)
+
+    MACRO("macro", Tag.KEYWORD),
+    MACRO_EXPANSION("#", Tag.OPERATOR),
+    BACK_SLASH("\\", Tag.OPERATOR)
     ;
 
     enum Tag {
@@ -108,10 +112,12 @@ public enum TokenType {
     final String s;
 
     TokenType(String s, Tag tag) {
-        if (tag == Tag.OPERATOR)
+        if (tag == Tag.OPERATOR) {
             TokenRegistry.registerOperator(s, this);
-        else if (tag == Tag.KEYWORD)
+        }
+        else if (tag == Tag.KEYWORD) {
             TokenRegistry.registerKeyword(s, this);
+        }
         this.s = s;
     }
 

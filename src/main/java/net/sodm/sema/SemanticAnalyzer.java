@@ -146,7 +146,7 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
         Type type = node.getExpr().accept(this);
         if (type instanceof Noneable noneable)
             type = noneable.getInner();
-        if (!(type instanceof Iterable))
+        if (!(type instanceof Iterable) && type != PrimitiveType.STR)
             throw new SemanticError("Iterable value required, found %s", type).at(node);
 
         return PrimitiveType.INT;
@@ -170,8 +170,6 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
     @Override
     public Type visit(FileStatement node) {
         for (AstNode stmt : node.getStatements()) {
-            if (stmt instanceof EmptyStatement)
-                continue;
             stmt.accept(this);
         }
         return PrimitiveType.VOID;
@@ -343,11 +341,11 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
         Type type = node.getArray().accept(this);
         if (type instanceof Noneable noneable)
             type = noneable.getInner();
-        if (!(type instanceof Iterable iterable))
+        if (!(type instanceof Iterable iterable) && type != PrimitiveType.STR)
             throw new SemanticError("Iterable value required, %s found", type).at(node);
 
         this.stack.push();
-        this.stack.addVariable(new VariableHeader(node.getIterator(), iterable.getElementType(), false));
+        this.stack.addVariable(new VariableHeader(node.getIterator(), type instanceof Iterable iterable ? iterable.getElementType() : PrimitiveType.CHAR, false));
 
         loopDepth++;
         node.getIteration().accept(this);

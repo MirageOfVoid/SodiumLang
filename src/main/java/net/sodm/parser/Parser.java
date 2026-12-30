@@ -492,16 +492,23 @@ public class Parser {
         if (i < 0)
             throw new ParsingError("Cannot peek token, parser is at the beginning");
 
-        if (i >= length)
-            return input.getLast();
-        return input.at(i);
+        Token token = i >= length ? input.getLast() : input.at(i);
+
+        if (token.getType() == INVALID_OP)
+            throw new ParsingError("Invalid token type found at line %s pos %s".formatted(token.getLine(), token.getPos()));
+
+        return token;
     }
     private Token peek() {
         if (pos < 0)
             throw new ParsingError("Cannot peek token, parser is at the beginning");
-        if (pos >= length)
-            return input.getLast();
-        return input.at(pos);
+
+        Token token = pos >= length ? input.getLast() : input.at(pos);
+
+        if (token.getType() == INVALID_OP)
+            throw new ParsingError("Invalid token type '%s' found at line %s pos %s".formatted(token.getValue(), token.getLine(), token.getPos()));
+
+        return token;
     }
     private Token next() {
         return peek(1);
@@ -524,7 +531,7 @@ public class Parser {
         return current;
     }
     private Token consume(TokenType type) {
-        return consume(type, current -> "Unexpected token type %s at line %s pos %s: %s waited"
+        return consume(type, current -> "Unexpected token type '%s' at line %s pos %s: %s waited"
                 .formatted(current.getType(), current.getLine(), current.getPos(), type));
     }
     private TypeId parseType() {
