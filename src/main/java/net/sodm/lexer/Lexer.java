@@ -7,8 +7,8 @@ import net.sodm.util.token.TokenType;
 import java.util.*;
 
 public class Lexer {
-    public static List<Token> tokenize(List<String> input) {
-        return new Lexer(input).tokenize();
+    public static List<Token> tokenize(List<String> input, String fileName) {
+        return Preprocessor.apply(new Lexer(input).tokenize(), fileName);
     }
 
     private final List<String> input;
@@ -16,18 +16,18 @@ public class Lexer {
     private int line = 0;
     private int pos = 0;
 
-    private final Map<String, List<Token>> macros = new HashMap<>();
+//    private final Map<String, List<Token>> macros = new HashMap<>();
 
     public Lexer(List<String> input) {
         this.input = input;
         this.tokens = new ArrayList<>();
 
-        macros.put("ln", List.of(
-                new Token(0, 0, "\n", TokenType.STR_LIT)
-        ));
-        macros.put("os", List.of(
-                new Token(0, 0, System.getProperty("os.name"), TokenType.STR_LIT)
-        ));
+//        macros.put("ln", List.of(
+//                new Token(0, 0, "\n", TokenType.STR_LIT)
+//        ));
+//        macros.put("os", List.of(
+//                new Token(0, 0, System.getProperty("os.name"), TokenType.STR_LIT)
+//        ));
 
     }
 
@@ -169,39 +169,40 @@ public class Lexer {
             return tokenizeOperator();
     }
 
-    private List<Token> expandMacro(String name) {
-        return expandMacro(name, new HashSet<>());
-    }
+//    private List<Token> expandMacro(String name) {
+//        return expandMacro(name, new HashSet<>());
+//    }
+//
+//    private List<Token> expandMacro(String name, HashSet<String> activeMacros) {
+//        if (!activeMacros.add(name))
+//            throw new TokenizingError("Cyclic macro '" + name + "' expansion detected");
+//        List<Token> body = macros.get(name);
+//        if (body == null)
+//            throw new TokenizingError("Cannot find macro '" + name + "'");
+//        List<Token> result = new ArrayList<>();
+//        boolean expand = false;
+//        for (Token token : body) {
+//            if (token.getType() == TokenType.MACRO_EXPANSION) {
+//                if (expand)
+//                    throw new TokenizingError("Unexpected '#' inside macro '" + name + "'");
+//                expand = true;
+//                continue;
+//            }
+//            if (expand) {
+//                if (token.getType() != TokenType.ID)
+//                    throw new TokenizingError("Illegal macro name: token '" + token.getType() + "'");
+//                expand = false;
+//                result.addAll(expandMacro(token.getValue(), activeMacros));
+//                continue;
+//            }
+//
+//            result.add(token);
+//        }
+//        if (expand)
+//            throw new TokenizingError("Macro name expected after '#' in macro '" + name + "'");
+//        return result;
+//    }
 
-    private List<Token> expandMacro(String name, HashSet<String> activeMacros) {
-        if (!activeMacros.add(name))
-            throw new TokenizingError("Cyclic macro '" + name + "' expansion detected");
-        List<Token> body = macros.get(name);
-        if (body == null)
-            throw new TokenizingError("Cannot find macro '" + name + "'");
-        List<Token> result = new ArrayList<>();
-        boolean expand = false;
-        for (Token token : body) {
-            if (token.getType() == TokenType.MACRO_EXPANSION) {
-                if (expand)
-                    throw new TokenizingError("Unexpected '#' inside macro '" + name + "'");
-                expand = true;
-                continue;
-            }
-            if (expand) {
-                if (token.getType() != TokenType.ID)
-                    throw new TokenizingError("Illegal macro name: token '" + token.getType() + "'");
-                expand = false;
-                result.addAll(expandMacro(token.getValue(), activeMacros));
-                continue;
-            }
-
-            result.add(token);
-        }
-        if (expand)
-            throw new TokenizingError("Macro name expected after '#' in macro '" + name + "'");
-        return result;
-    }
 
     public List<Token> tokenize() {
         Token token;
@@ -209,61 +210,57 @@ public class Lexer {
         do {
             token = nextToken();
 
-            if (token.getType() == TokenType.MACRO_EXPANSION) {
-                Token macroName = nextToken();
-                if (macroName.getType() != TokenType.ID)
-                    throw new TokenizingError("Illegal macro name: token '" + macroName.getType() + "'");
-//                List<Token> l = macros.get(macroName.getValue());
-//                if (l == null)
-//                    throw new TokenizingError("Cannot find macro '" + macroName.getValue() + "'");
-//                tokens.addAll(l);
-                tokens.addAll(expandMacro(macroName.getValue()));
-                continue;
-            }
-
-            if (token.getType() == TokenType.MACRO) {
-                Token t = nextToken();
-                if (t.getType() == TokenType.DELETE) {
-                    Token name = nextToken();
-                    if (name.getType() != TokenType.ID)
-                        throw new TokenizingError("Illegal macro name: token '" + name.getType() + "'");
-                    if (!macros.containsKey(name.getValue()))
-                        throw new TokenizingError("Cannot find macro '" + name.getValue() + "'");
-                    macros.remove(name.getValue());
-                    continue;
-                }
-                if (t.getType() != TokenType.ID)
-                    throw new TokenizingError("Illegal macro syntax: \nmacro " + t.getValue());
-                String macroName = t.getValue();
-                if (macros.containsKey(macroName))
-                    throw new TokenizingError("Macro '" + macroName + "' already exists");
-                List<Token> macroBody = new ArrayList<>();
-
-                TokenType opening = nextToken().getType();
-
-                if (opening == TokenType.ASSIGN) {
-                    Token current;
-                    while ((current = nextToken()).getType() != TokenType.STMT_END) {
-                        if (current.getType() == TokenType.BACK_SLASH)
-                            macroBody.add(nextToken());
-                        else
-                            macroBody.add(current);
-                    }
-                } else if (opening == TokenType.OPEN_BLOCK) {
-                    Token current;
-                    while ((current = nextToken()).getType() != TokenType.CLOSE_BLOCK) {
-                        if (current.getType() == TokenType.EOF)
-                            throw new TokenizingError("Cannot find macro body closing");
-
-                        if (current.getType() == TokenType.BACK_SLASH)
-                            macroBody.add(nextToken());
-                        else
-                            macroBody.add(current);
-                    }
-                } else
-                    throw new TokenizingError("Illegal macro declaration syntax:\nmacro " + macroName + " " + opening);
-                macros.put(macroName, macroBody);
-            } else
+//            if (token.getType() == TokenType.MACRO_EXPANSION) {
+//                Token macroName = nextToken();
+//                if (macroName.getType() != TokenType.ID)
+//                    throw new TokenizingError("Illegal macro name: token '" + macroName.getType() + "'");
+//                tokens.addAll(expandMacro(macroName.getValue()));
+//                continue;
+//            }
+//
+//            if (token.getType() == TokenType.MACRO) {
+//                Token t = nextToken();
+//                if (t.getType() == TokenType.DELETE) {
+//                    Token name = nextToken();
+//                    if (name.getType() != TokenType.ID)
+//                        throw new TokenizingError("Illegal macro name: token '" + name.getType() + "'");
+//                    if (!macros.containsKey(name.getValue()))
+//                        throw new TokenizingError("Cannot find macro '" + name.getValue() + "'");
+//                    macros.remove(name.getValue());
+//                    continue;
+//                }
+//                if (t.getType() != TokenType.ID)
+//                    throw new TokenizingError("Illegal macro syntax: \nmacro " + t.getValue());
+//                String macroName = t.getValue();
+//                if (macros.containsKey(macroName))
+//                    throw new TokenizingError("Macro '" + macroName + "' already exists");
+//                List<Token> macroBody = new ArrayList<>();
+//
+//                TokenType opening = nextToken().getType();
+//
+//                if (opening == TokenType.ASSIGN) {
+//                    Token current;
+//                    while ((current = nextToken()).getType() != TokenType.STMT_END) {
+//                        if (current.getType() == TokenType.BACK_SLASH)
+//                            macroBody.add(nextToken());
+//                        else
+//                            macroBody.add(current);
+//                    }
+//                } else if (opening == TokenType.OPEN_BLOCK) {
+//                    Token current;
+//                    while ((current = nextToken()).getType() != TokenType.CLOSE_BLOCK) {
+//                        if (current.getType() == TokenType.EOF)
+//                            throw new TokenizingError("Cannot find macro body closing");
+//
+//                        if (current.getType() == TokenType.BACK_SLASH)
+//                            macroBody.add(nextToken());
+//                        else
+//                            macroBody.add(current);
+//                    }
+//                } else
+//                    throw new TokenizingError("Illegal macro declaration syntax:\nmacro " + macroName + " " + opening);
+//                macros.put(macroName, macroBody);
+//            } else
                 tokens.add(token);
         } while (token.getType() != TokenType.EOF);
 

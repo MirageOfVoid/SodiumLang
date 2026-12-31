@@ -1,0 +1,23 @@
+package net.sodm.lexer;
+
+import net.sodm.util.token.Token;
+
+import java.util.List;
+
+public class Macro {
+    private final List<Token> body;
+    private final List<String> args;
+
+    public Macro(List<Token> body, List<String> args) {
+        this.body = body;
+        this.args = args;
+    }
+
+    public List<Token> getBody() {
+        return body;
+    }
+
+    public List<String> getArgs() {
+        return args;
+    }
+}

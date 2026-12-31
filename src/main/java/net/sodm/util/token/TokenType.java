@@ -34,9 +34,9 @@ public enum TokenType {
     DOT(".", Tag.OPERATOR),
     RANGE("..", Tag.OPERATOR),
     COMMA(",", Tag.OPERATOR),
+    SEMICOLON(";", Tag.OPERATOR),
     COLON(":", Tag.OPERATOR),
     FUNCTIONAL_OPERATOR("::", Tag.OPERATOR),
-//    AMP("&", Tag.OPERATOR),
     QUESTION("?", Tag.OPERATOR),
     D_QUESTION("??", Tag.OPERATOR),
     D_BANG("!!", Tag.OPERATOR),
@@ -75,30 +75,18 @@ public enum TokenType {
     CONTINUE("continue", Tag.KEYWORD),
     VAR("var", Tag.KEYWORD),
     CONST("const", Tag.KEYWORD),
-//    DECL("decl", Tag.KEYWORD),
-//    REF("ref", Tag.KEYWORD),
-//    STRUCT("struct", Tag.KEYWORD),
     FUNCTION("function", Tag.KEYWORD),
-//    OPERATOR("operator", Tag.KEYWORD),
-//    CONSTRUCTOR("constructor", Tag.KEYWORD),
     RETURN("return", Tag.KEYWORD),
-//    NEW("new", Tag.KEYWORD),
-//    STATIC("static", Tag.KEYWORD),
-//    CAST("cast", Tag.KEYWORD),
-//    USE("use", Tag.KEYWORD),
-//    IMPORT("import", Tag.KEYWORD),
-//    SELF("self", Tag.KEYWORD),
     DELETE("delete", Tag.KEYWORD),
 
     PRINT("print", Tag.KEYWORD),
     PRINTLN("println", Tag.KEYWORD),
     TYPENAME("typename", Tag.KEYWORD),
     SIZE("size", Tag.KEYWORD),
-//    TYPEDEF("typedef", Tag.KEYWORD)
 
     MACRO("macro", Tag.KEYWORD),
-    MACRO_EXPANSION("#", Tag.OPERATOR),
-    BACK_SLASH("\\", Tag.OPERATOR)
+    INCLUDE("include", Tag.KEYWORD),
+    HASH("#", Tag.OPERATOR)
     ;
 
     enum Tag {

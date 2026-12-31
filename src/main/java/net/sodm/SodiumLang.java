@@ -5,9 +5,12 @@ import net.sodm.util.Interpreter;
 
 import java.io.File;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.time.Duration;
 
 public class SodiumLang {
+    public static String WORK_DIRECTORY;
+
     static void main(String[] args) {
         Timer timer = new Timer();
         timer.start();
@@ -31,13 +34,15 @@ public class SodiumLang {
             return;
         }
 
-        Path path = Path.of(target);
+        Path path = Paths.get(target);
         File file = path.toFile();
 
         if (!file.exists()) {
             System.err.println("Cannot find file '" + target + "'");
             return;
         }
+
+        WORK_DIRECTORY = file.getParentFile().getAbsolutePath();
 
         try {
             Interpreter.run(path);

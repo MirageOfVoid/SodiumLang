@@ -9,6 +9,8 @@ import net.sodm.util.ast.AstNode;
 import net.sodm.util.token.Token;
 import net.sodm.util.token.TokenType;
 
+import java.io.File;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -18,10 +20,14 @@ public class Interpreter {
         TokenType.upload();
         PrimitiveTypeOperators.upload();
 
-        List<String> code = Files.readAllLines(path).stream().map(s -> s + '\n').toList();
-        List<Token> tokens = Lexer.tokenize(code);
+        List<String> code = read(path);
+        List<Token> tokens = Lexer.tokenize(code, path.getFileName().toString());
         AstNode program = Parser.parse(tokens);
         SemanticAnalyzer.accept(program);
         Executor.execute(program);
+    }
+
+    public static List<String> read(Path path) throws IOException {
+        return Files.readAllLines(path).stream().map(s -> s + '\n').toList();
     }
 }
