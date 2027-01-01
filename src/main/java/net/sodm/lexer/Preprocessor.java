@@ -57,7 +57,7 @@ public class Preprocessor {
             case DELETE -> deleteMacro();
             case ID -> expandMacro();
             case INCLUDE -> includeFile();
-            case null, default -> throw new TokenizingError("Illegal token after '#'");
+            case null, default -> throw new TokenizingError("Illegal token after '#': " + token.getType());
         };
     }
 
@@ -68,6 +68,8 @@ public class Preprocessor {
             Path path1 = Paths.get(path);
             if (path1.getFileName().toString().equals(fileName))
                 throw new TokenizingError("Cannot include self file '" + fileName + "'");
+            if (!path1.getFileName().endsWith(".sodm"))
+                throw new TokenizingError("Cannot include non '.sodm' file: " + path1);
             List<String> code = Interpreter.read(path1);
             List<Token> tokens = Lexer.tokenize(code, fileName);
             if (tokens.removeLast().getType() != TokenType.EOF)
