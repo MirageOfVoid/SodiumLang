@@ -4,6 +4,7 @@ import net.sodm.lib.function.FunctionParameterHeader;
 import net.sodm.util.MetadataContainer;
 import net.sodm.util.ast.AstNode;
 import net.sodm.util.ast.AstVisitor;
+import net.sodm.util.ast.expression.BlockExpression;
 import net.sodm.util.type.TypeId;
 
 import java.util.List;
@@ -13,9 +14,9 @@ public class FunctionDeclarationStatement extends MetadataContainer<String> impl
     private final List<FunctionParameterHeader> parameters;
     private final TypeId returnType;
     private final boolean noneable;
-    private final BlockStatement body;
+    private final BlockExpression body;
 
-    public FunctionDeclarationStatement(String name, List<FunctionParameterHeader> parameters, TypeId returnType, boolean noneable, BlockStatement body) {
+    public FunctionDeclarationStatement(String name, List<FunctionParameterHeader> parameters, TypeId returnType, boolean noneable, BlockExpression body) {
         this.name = name;
         this.parameters = parameters;
         this.returnType = returnType;
@@ -23,7 +24,7 @@ public class FunctionDeclarationStatement extends MetadataContainer<String> impl
         this.body = body;
     }
 
-    public BlockStatement getBody() {
+    public BlockExpression getBody() {
         return body;
     }
 

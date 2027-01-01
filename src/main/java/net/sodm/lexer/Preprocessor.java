@@ -26,7 +26,20 @@ public class Preprocessor {
         this.input = input;
         this.scopes = new ArrayDeque<>();
         this.fileName = fileName;
-        scopes.push(new HashMap<>());
+        Map<String, Macro> predefinedMacros = new HashMap<>();
+
+        predefinedMacros.put("filename", new Macro(List.of(new Token(0, 0, fileName, TokenType.STR_LIT)), List.of(), true));
+        predefinedMacros.put("ln", new Macro(List.of(new Token(0, 0, "\n", TokenType.STR_LIT)), List.of(), true));
+        predefinedMacros.put("stringify", new Macro(
+                List.of(
+                        new Token(0, 0, TokenType.HASH),
+                        new Token(0, 0, TokenType.MINUS),
+                        new Token(0, 0, "tokens", TokenType.ID)
+                ),
+                List.of("tokens"), true
+        ));
+
+        scopes.push(predefinedMacros);
     }
 
     private Preprocessor(List<Token> input, Deque<Map<String, Macro>> scopes, String fileName) {
@@ -55,10 +68,20 @@ public class Preprocessor {
         return switch (token.getType()) {
             case MACRO -> defineMacro();
             case DELETE -> deleteMacro();
+            case MINUS -> stringifyMacro();
             case ID -> expandMacro();
             case INCLUDE -> includeFile();
             case null, default -> throw new TokenizingError("Illegal token after '#': " + token.getType());
         };
+    }
+
+    private List<Token> stringifyMacro() {
+        consume(TokenType.MINUS);
+        List<Token> tokens = expandMacro();
+        StringBuilder result = new StringBuilder();
+        for (Token token : tokens)
+            result.append(token.getValue());
+        return List.of(new Token(0, 0, result.toString(), TokenType.STR_LIT));
     }
 
     private List<Token> includeFile() {
@@ -68,7 +91,7 @@ public class Preprocessor {
             Path path1 = Paths.get(path);
             if (path1.getFileName().toString().equals(fileName))
                 throw new TokenizingError("Cannot include self file '" + fileName + "'");
-            if (!path1.getFileName().endsWith(".sodm"))
+            if (!path1.getFileName().toString().endsWith(".sodm"))
                 throw new TokenizingError("Cannot include non '.sodm' file: " + path1);
             List<String> code = Interpreter.read(path1);
             List<Token> tokens = Lexer.tokenize(code, fileName);
@@ -161,8 +184,14 @@ public class Preprocessor {
         consume(TokenType.DELETE);
         String name = consume(TokenType.ID).getValue();
         for (Map<String, Macro> map : scopes) {
-            if (map.remove(name) != null)
-                return List.of();
+            Macro macro = map.get(name);
+            if (macro == null)
+                continue;
+            if (macro.isPredefined())
+                throw new TokenizingError("Cannot delete predefined macro '" + name + "'");
+
+            map.remove(name);
+            return List.of();
         }
         throw new TokenizingError("Cannot find macro '" + name + "'");
     }

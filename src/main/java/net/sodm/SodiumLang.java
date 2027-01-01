@@ -47,7 +47,8 @@ public class SodiumLang {
         try {
             Interpreter.run(path);
         } catch (Exception throwable) {
-            System.err.println(throwable.getClass().getName() + ": " + throwable.getMessage());
+            System.err.println(throwable.getMessage());
+//            System.err.println(throwable.getClass().getName() + ": " + throwable.getMessage());
 //            throw new RuntimeException(throwable);
         }
 

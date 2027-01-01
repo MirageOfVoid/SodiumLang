@@ -78,8 +78,9 @@ public class Executor implements AstVisitor<Value> {
     }
 
     @Override
-    public Value visit(BlockStatement node) {
+    public Value visit(BlockExpression node) {
         Map<String, Value> old = new HashMap<>();
+        Value v = VoidValue.INSTANCE;
         for (AstNode node1 : node.getStatements()) {
             if (node1 instanceof EmptyStatement)
                 continue;
@@ -88,11 +89,21 @@ public class Executor implements AstVisitor<Value> {
                 if (value != null)
                     old.put(varDeclarationStatement.getName(), value);
             }
-            node1.accept(this);
+            try {
+                node1.accept(this);
+            } catch (YieldStatement yieldStatement) {
+                v = yieldStatement.getValue().accept(this);
+                break;
+            }
         }
 
         variables.putAll(old);
-        return VoidValue.INSTANCE;
+        return v;
+    }
+
+    @Override
+    public Value visit(YieldStatement node) {
+        throw node;
     }
 
     @Override
@@ -283,6 +294,27 @@ public class Executor implements AstVisitor<Value> {
             throw new ExecutionError("Incompatible types: %s cannot be converted to %s".formatted(value.type(), PrimitiveType.INT));
         variables.put(node.getName(), new ArrayValue(node.getData(), Math.toIntExact(size.get())));
         return VoidValue.INSTANCE;
+    }
+
+
+
+    @Override
+    public Value visit(CaseStatement node) {
+        return VoidValue.INSTANCE;
+    }
+
+    @Override
+    public Value visit(MatchCaseExpression node) {
+        Value input = node.getInput().accept(this);
+        for (CaseStatement caseStatement : node.getCases()) {
+            if (caseStatement.getCondition() == null)
+                return caseStatement.getValue().accept(this);
+            else {
+                if (caseStatement.getCondition().accept(this).equals(input))
+                    return caseStatement.getValue().accept(this);
+            }
+        }
+        throw new ExecutionError("Cannot access default case in match-case");
     }
 
     @Override

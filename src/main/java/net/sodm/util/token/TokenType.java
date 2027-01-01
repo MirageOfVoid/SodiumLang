@@ -77,12 +77,19 @@ public enum TokenType {
     CONST("const", Tag.KEYWORD),
     FUNCTION("function", Tag.KEYWORD),
     RETURN("return", Tag.KEYWORD),
+    YIELD("yield", Tag.KEYWORD),
     DELETE("delete", Tag.KEYWORD),
 
     PRINT("print", Tag.KEYWORD),
     PRINTLN("println", Tag.KEYWORD),
     TYPENAME("typename", Tag.KEYWORD),
     SIZE("size", Tag.KEYWORD),
+
+    MATCH("match", Tag.KEYWORD),
+    CASE("case", Tag.KEYWORD),
+    DEFAULT("default", Tag.KEYWORD),
+
+    LEFT("->", Tag.OPERATOR),
 
     MACRO("macro", Tag.KEYWORD),
     INCLUDE("include", Tag.KEYWORD),

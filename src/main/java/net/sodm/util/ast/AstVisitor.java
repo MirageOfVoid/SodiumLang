@@ -1,6 +1,7 @@
 package net.sodm.util.ast;
 
 import net.sodm.util.ast.expression.*;
+import net.sodm.util.ast.expression.BlockExpression;
 import net.sodm.util.ast.statement.*;
 
 public interface AstVisitor<T> {
@@ -23,7 +24,7 @@ public interface AstVisitor<T> {
     T visit(RangedTupleExpression node);
 
     T visit(FileStatement node);
-    T visit(BlockStatement node);
+    T visit(BlockExpression node);
     T visit(VarDeclarationStatement node);
     T visit(VarAssignmentStatement node);
     T visit(VarDeleteStatement node);
@@ -41,4 +42,9 @@ public interface AstVisitor<T> {
     T visit(ReturnStatement node);
     T visit(FunctionalExpression node);
     T visit(ArrayVarDeclStatement node);
+
+    T visit(CaseStatement node);
+    T visit(MatchCaseExpression node);
+
+    T visit(YieldStatement node);
 }

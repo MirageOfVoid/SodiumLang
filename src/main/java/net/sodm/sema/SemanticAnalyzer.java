@@ -175,17 +175,36 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
         return PrimitiveType.VOID;
     }
 
+    private int blockDepth = 0;
+
     @Override
-    public Type visit(BlockStatement node) {
+    public Type visit(BlockExpression node) {
         stack.push();
+        blockDepth++;
+        Type type = PrimitiveType.VOID;
         for (AstNode stmt : node.getStatements()) {
             if (stmt instanceof EmptyStatement)
                 continue;
-            stmt.accept(this);
+            if (stmt instanceof YieldStatement)
+                type = stmt.accept(this);
+            else
+                stmt.accept(this);
             // todo: if (function alive && stmt is not last) throw new SemanticError("Unreachable statement")
         }
+        blockDepth--;
         stack.pop();
-        return PrimitiveType.VOID;
+        return type;
+    }
+
+    @Override
+    public Type visit(YieldStatement node) {
+        if (blockDepth < 1) {
+            if (currentFunction != null) {
+                throw new SemanticError("Called yield statement inside function %s body (did you mean 'return'?)", currentFunction.name()).at(node);
+            }
+            throw new SemanticError("Called yield statement outside block").at(node);
+        }
+        return node.getValue().accept(this);
     }
 
     @Override
@@ -198,6 +217,9 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
 
         Type declared = parseType(node.getType());
         Type given = node.getValue().accept(this);
+
+        if (given == PrimitiveType.VOID)
+            throw new SemanticError("Cannot declare variable " + name + " with void value").at(node);
 
         if (declared == null) {
             if (given == PrimitiveType.NONE)
@@ -405,7 +427,9 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
         parameters.forEach(parameter ->
                 stack.addVariable(new VariableHeader(parameter.getName(), parameter.getType(), parameter.isConstant())));
 
+        blockDepth--;
         node.getBody().accept(this);
+        blockDepth++;
 
         if (returnType != PrimitiveType.VOID && functionAlive)
             throw new SemanticError("Cannot find return statement in function " + currentFunction.name());
@@ -419,7 +443,7 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
     @Override
     public Type visit(ReturnStatement node) {
         if (currentFunction == null)
-            throw new SemanticError("Called return operator outsize function").at(node);
+            throw new SemanticError("Called return operator outsize function (did you mean 'yield'?)").at(node);
         Type type = node.getValue() == null ? PrimitiveType.VOID : node.getValue().accept(this);
         if (type == PrimitiveType.VOID) {
           if (currentFunction.returnType() != PrimitiveType.VOID)
@@ -473,6 +497,53 @@ public class SemanticAnalyzer implements AstVisitor<Type> {
         node.setData(arrayType);
         stack.addVariable(new VariableHeader(node.getName(), type, node.isConstant()));
         return PrimitiveType.VOID;
+    }
+
+    private Type currentSwitchInputType = null;
+    private Type currentSwitchResultType = null;
+    private boolean currentSwitchHasDefault = false;
+
+    @Override
+    public Type visit(CaseStatement node) {
+        if (currentSwitchInputType == null)
+            throw new SemanticError("Case statement called outside match-case").at(node);
+        if (node.getCondition() == null) {
+            if (currentSwitchHasDefault)
+                throw new SemanticError("Current match-case already has default value");
+            currentSwitchHasDefault = true;
+        } else {
+            Type conditionType = node.getCondition().accept(this);
+            if (!canConvert(conditionType, currentSwitchInputType))
+                throw new SemanticError("Incompatible types: %s cannot be converted to %s",  conditionType, currentSwitchInputType);
+        }
+        Type valueType = node.getValue().accept(this);
+        if (currentSwitchResultType == null) {
+            if (valueType == PrimitiveType.NONE || valueType == PrimitiveType.VOID)
+                throw new SemanticError("Cannot infer match-case statement type: first case statement is " + valueType);
+            currentSwitchResultType = valueType;
+        } else if (!(currentSwitchResultType instanceof Noneable) && valueType == PrimitiveType.NONE) {
+            currentSwitchResultType = new Noneable(currentSwitchResultType);
+        }
+        else if (!canConvert(valueType, currentSwitchResultType))
+            throw new SemanticError("Incompatible types: %s cannot be converted to %s", valueType, currentSwitchResultType);
+        return PrimitiveType.VOID;
+    }
+
+    @Override
+    public Type visit(MatchCaseExpression node) {
+        this.currentSwitchInputType = node.getInput().accept(this);
+        this.currentSwitchHasDefault = false;
+        for (CaseStatement caseStatement : node.getCases()) {
+            caseStatement.accept(this);
+        }
+        if (currentSwitchResultType == null)
+            throw new SemanticError("Cannot infer type for empty switch");
+        if (!currentSwitchHasDefault)
+            throw new SemanticError("Cannot find default case statement in match-case");
+        Type type = currentSwitchResultType;
+        currentSwitchResultType = null;
+        currentSwitchInputType = null;
+        return type;
     }
 
     @Override

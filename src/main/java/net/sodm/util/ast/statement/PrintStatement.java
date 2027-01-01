@@ -28,6 +28,8 @@ public class PrintStatement implements AstNode {
 
     @Override
     public String toString() {
+        if (ln)
+            return "println(" + value + ")";
         return "print(" + value + ")";
     }
 }

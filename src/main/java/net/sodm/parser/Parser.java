@@ -57,7 +57,6 @@ public class Parser {
             case PRINT -> printStmt(false);
             case PRINTLN -> printStmt(true);
             case IF -> ifElseStmt();
-            case OPEN_BLOCK -> blockStmt();
             case FOR -> forLoopStmt();
             case FOREACH -> foreachLoopStmt();
             case WHILE -> whileLoopStmt();
@@ -65,9 +64,16 @@ public class Parser {
             case CONTINUE -> continueStmt();
             case DO -> doWhileLoopStmt();
             case RETURN -> returnStmt();
+            case YIELD -> yieldStmt();
             case FUNCTION -> functionDeclStmt();
             default -> expression();
         };
+    }
+
+    private AstNode yieldStmt() {
+        consume(YIELD);
+        AstNode value = expression();
+        return new YieldStatement(value);
     }
 
     private AstNode returnStmt() {
@@ -105,7 +111,7 @@ public class Parser {
             noneable = match(QUESTION);
         }
         AstNode body = blockStmt();
-        return new FunctionDeclarationStatement(name, params, returnTypeId, noneable, (BlockStatement) body);
+        return new FunctionDeclarationStatement(name, params, returnTypeId, noneable, (BlockExpression) body);
     }
 
     private AstNode foreachLoopStmt() {
@@ -177,7 +183,7 @@ public class Parser {
                 continue;
             stmts.add(stmt);
         }
-        return new BlockStatement(stmts);
+        return new BlockExpression(stmts);
     }
 
     private AstNode ifElseStmt() {
@@ -230,16 +236,33 @@ public class Parser {
         return new VarDeclarationStatement(name.getValue(), typeId, c, value);
     }
 
+    public CaseStatement caseStmt() {
+        if (match(DEFAULT)) {
+            consume(LEFT);
+            return new CaseStatement(null, expression());
+        }
+        consume(CASE);
+        Token token = peek();
+        if (token.getType() == MATCH)
+            throw new ParsingError("Cannot place match-case in case statement: line %s pos %s".formatted(token.getLine(), token.getPos()));
+        AstNode condition = expression();
+        consume(LEFT);
+        AstNode value = expression();
+        return new CaseStatement(condition, value);
+    }
+
     public AstNode expression() {
         return assignment(false);
     }
 
     private static final Set<TokenType> ASSIGN_OPERATORS = Set.of(ASSIGN, PLUS_EQ, MINUS_EQ, MUL_EQ, DIV_EQ, MOD_EQ);
     private AstNode primary() {
-//        Token next = next();
-        if (match(INT_LIT)) {
+        Token current = peek();
+
+        if (current.getType() == OPEN_BLOCK)
+            return blockStmt();
+        if (match(INT_LIT))
             return new ValueExpression(IntValue.of(Long.parseLong(previous().getValue())));
-        }
         if (match(FLOAT_LIT))
             return new ValueExpression(new FloatValue(Float.parseFloat(previous().getValue())));
         if (match(TRUE))
@@ -290,8 +313,20 @@ public class Parser {
             consume(CLOSE_PAREN);
             return new GetSizeExpression(expr);
         }
+        if (match(MATCH)) {
+            AstNode input = expression();
+            consume(OPEN_BLOCK);
+            consume(STMT_END);
+            List<CaseStatement> cases = new ArrayList<>();
+            while (!match(CLOSE_BLOCK)) {
+                if (match(EOF))
+                    throw new ParsingError("Unexpected end of file (eof token), cannot find match-case block closing");
+                cases.add(caseStmt());
+                consume(STMT_END);
+            }
+            return new MatchCaseExpression(input, cases);
+        }
 
-        Token current = peek();
         throw new ParsingError("Illegal start of expression ('%s' -token) at line %s pos %s".formatted(current.getType(), current.getLine(), current.getPos()));
     }
 
