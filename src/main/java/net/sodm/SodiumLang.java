@@ -42,7 +42,7 @@ public class SodiumLang {
             return;
         }
 
-        WORK_DIRECTORY = file.getParentFile().getAbsolutePath();
+        WORK_DIRECTORY = file.getAbsoluteFile().getParentFile().getAbsolutePath();
 
         try {
             Interpreter.run(path);
